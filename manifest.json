@@ -1,0 +1,4 @@
+{
+"name":"拾日智能待办","short_name":"拾日","start_url":"./","display":"standalone","background_color":"#f5f6fb","theme_color":"#6576d9","description":"图片识别、日期整理和待办提醒",
+"icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]
+}

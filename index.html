@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#6576d9">
+<meta name="description" content="图片识别任务、日期整理和提醒的智能待办">
+<link rel="manifest" href="manifest.json">
+<title>拾日 · 智能待办</title>
+<style>
+:root{--bg:#f5f6fb;--ink:#25283b;--muted:#777b90;--accent:#6475d8;--card:#fff;--line:#e8eaf3;--danger:#e06b70;--green:#4eaa88}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.app{max-width:780px;margin:auto;padding:16px 16px 90px}.head{padding:22px 8px 18px}.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:22px}.logo{background:#6576d9;color:white;border-radius:13px;width:40px;height:40px;display:grid;place-items:center}.date{color:var(--muted);margin-top:7px;font-size:14px}
+.hero{background:linear-gradient(135deg,#6576d9,#8c9ae8);border-radius:22px;padding:20px;color:white;box-shadow:0 8px 24px #6576d933}.hero h2{font-size:18px;margin:0 0 6px}.hero p{margin:0;font-size:13px;opacity:.9}.stats{display:flex;gap:12px;margin-top:18px}.stat{background:#ffffff22;border:1px solid #ffffff2b;border-radius:15px;padding:10px 14px;flex:1}.stat strong{font-size:22px;display:block}.stat small{opacity:.9}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.btn{border:0;border-radius:15px;padding:13px 14px;font-size:14px;font-weight:650;background:white;color:var(--ink);box-shadow:0 2px 8px #2020400a;cursor:pointer}.btn.primary{background:var(--accent);color:white}.btn:active{transform:scale(.99)}
+.tabs{display:flex;gap:8px;overflow:auto;margin:16px 0 12px}.tab{border:0;background:white;border-radius:20px;padding:9px 14px;white-space:nowrap;color:var(--muted);cursor:pointer}.tab.active{background:#e6e9ff;color:#5263c7;font-weight:700}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px;font-weight:700}.section-title span{font-size:13px;color:var(--muted);font-weight:500}
+.list{display:flex;flex-direction:column;gap:10px}.task{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:14px;display:flex;gap:12px;align-items:flex-start}.check{margin-top:3px;width:22px;height:22px;accent-color:var(--green)}.taskbody{flex:1;min-width:0}.tasktitle{font-weight:650;word-break:break-word}.task.done .tasktitle{text-decoration:line-through;color:#9ca0b0}.taskmeta{font-size:12px;color:var(--muted);margin-top:5px;display:flex;flex-wrap:wrap;gap:7px}.tag{padding:3px 8px;border-radius:8px;background:#f0f1f8}.tag.red{background:#ffeded;color:#c7545b}.tag.blue{background:#edf0ff;color:#5868c6}.tag.green{background:#eaf8f1;color:#459775}.taskbuttons{display:flex;gap:5px}.iconbtn{border:0;background:#f4f5fa;border-radius:9px;padding:7px;cursor:pointer;color:#69708b}
+.empty{text-align:center;padding:35px;color:var(--muted);background:white;border-radius:18px}.overlay{display:none;position:fixed;inset:0;background:#20223666;z-index:10;align-items:flex-end;justify-content:center}.overlay.show{display:flex}.sheet{width:100%;max-width:780px;background:white;border-radius:25px 25px 0 0;padding:20px;max-height:90vh;overflow:auto}.sheet h3{margin:0 0 16px}.field{margin:12px 0}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}.field input,.field textarea,.field select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;background:white;color:var(--ink)}.field textarea{min-height:100px}.sheetactions{display:flex;gap:10px;margin-top:16px}.sheetactions .btn{flex:1}.previewline{padding:10px;border:1px solid var(--line);border-radius:12px;margin:8px 0}.notice{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}.filebox{border:2px dashed #cbd0f2;padding:20px;border-radius:16px;text-align:center;color:var(--muted)}
+@media(min-width:600px){.app{padding-top:25px}.overlay{align-items:center}.sheet{border-radius:25px;width:92%}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="head"><div class="brand"><div class="logo">✦</div>拾日 · 智能待办</div><div class="date" id="today"></div></header>
+<section class="hero"><h2>把时间，整理得刚刚好。</h2><p>图片提取任务 · 截止日期排序 · 提醒</p><div class="stats"><div class="stat"><strong id="remaining">0</strong><small>待完成</small></div><div class="stat"><strong id="todayCount">0</strong><small>今日到期</small></div><div class="stat"><strong id="doneCount">0</strong><small>已完成</small></div></div></section>
+<div class="actions"><button class="btn primary" id="addBtn">＋ 添加任务</button><button class="btn" id="imageBtn">▧ 图片识别</button></div>
+<div class="tabs" id="tabs"><button class="tab active" data-filter="all">全部</button><button class="tab" data-filter="today">今天</button><button class="tab" data-filter="week">未来7天</button><button class="tab" data-filter="overdue">逾期</button><button class="tab" data-filter="done">已完成</button></div>
+<div class="section-title">任务清单 <span id="listCaption"></span></div><div class="list" id="list"></div>
+<div class="notice">任务保存在当前设备浏览器中。浏览器通知需授权且应用部署在 HTTPS 或 localhost 环境。</div>
+</div>
+<div class="overlay" id="editor"><div class="sheet"><h3 id="editorTitle">添加任务</h3><div class="field"><label>任务内容</label><input id="titleInput" placeholder="例如：交英语作业"></div><div class="field"><label>截止日期</label><input id="dateInput" type="date"></div><div class="field"><label>提醒时间</label><select id="reminderInput"><option value="0">截止日当天 09:00</option><option value="60">提前1小时</option><option value="1440">提前1天</option><option value="4320">提前3天</option><option value="-1">不提醒</option></select></div><div class="field"><label>备注（可选）</label><textarea id="noteInput" placeholder="补充说明"></textarea></div><div class="sheetactions"><button class="btn" id="cancelEdit">取消</button><button class="btn primary" id="saveTask">保存任务</button></div></div></div>
+<div class="overlay" id="ocrOverlay"><div class="sheet"><h3>图片识别</h3><div class="filebox"><input type="file" id="fileInput" accept="image/*"><p>选择作业、课程通知或日程截图</p></div><div id="ocrStatus" class="notice">识别依赖在线OCR组件，首次使用需联网加载。</div><div class="field"><label>识别文字（可编辑，每行一条任务）</label><textarea id="ocrText" placeholder="识别结果会显示在这里。也可以粘贴文字，系统尝试解析日期。"></textarea></div><div class="sheetactions"><button class="btn" id="cancelOCR">取消</button><button class="btn primary" id="importOCR">解析并导入</button></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const KEY='shiri_tasks_v1';let tasks=JSON.parse(localStorage.getItem(KEY)||'[]'),filter='all',editing=null;
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(tasks));render()}
+function todayISO(){let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+$('today').textContent=new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+function dateParse(s){s=s.trim();let now=new Date(),yr=now.getFullYear(),m;
+if((m=s.match(/(20\d{2})[年./-]\s*(\d{1,2})[月./-]\s*(\d{1,2})/)))return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+if((m=s.match(/(\d{1,2})月\s*(\d{1,2})日?/)))return `${yr}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
+if((m=s.match(/(?:^|\D)(\d{1,2})[./-](\d{1,2})(?:\D|$)/)))return `${yr}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
+let offsets={'今天':0,'今日':0,'明天':1,'后天':2,'大后天':3};for(let k in offsets)if(s.includes(k)){let d=new Date();d.setDate(d.getDate()+offsets[k]);return d.toISOString().slice(0,10)}
+let days={'周一':1,'星期一':1,'周二':2,'星期二':2,'周三':3,'星期三':3,'周四':4,'星期四':4,'周五':5,'星期五':5,'周六':6,'星期六':6,'周日':0,'周天':0,'星期日':0};for(let k in days)if(s.includes(k)){let d=new Date(),delta=(days[k]-d.getDay()+7)%7;if(delta===0)delta=7;d.setDate(d.getDate()+delta);return d.toISOString().slice(0,10)}return ''}
+function parseLine(line){let due=dateParse(line);let title=line.replace(/(20\d{2}[年./-]\s*\d{1,2}[月./-]\s*\d{1,2}日?|\d{1,2}月\s*\d{1,2}日?|\d{1,2}[./-]\d{1,2}|今天|今日|明天|后天|大后天|周[一二三四五六日天]|星期[一二三四五六日])/g,'').replace(/^[\s\-—:：•]+|[\s\-—:：•]+$/g,'').trim();return {title:title||line,due}}
+function render(){let now=todayISO(),done=tasks.filter(t=>t.done).length,undone=tasks.filter(t=>!t.done);$('remaining').textContent=undone.length;$('doneCount').textContent=done;$('todayCount').textContent=undone.filter(t=>t.due===now).length;
+let sorted=[...tasks].sort((a,b)=>((a.done?1:0)-(b.done?1:0))||((a.due||'9999').localeCompare(b.due||'9999')));let visible=sorted.filter(t=>{if(filter==='done')return t.done;if(filter==='today')return !t.done&&t.due===now;if(filter==='overdue')return !t.done&&t.due&&t.due<now;if(filter==='week'){let end=new Date();end.setDate(end.getDate()+7);return !t.done&&t.due&&t.due>=now&&t.due<=end.toISOString().slice(0,10)}return filter==='all'||(!t.done&&filter!=='done')});
+$('listCaption').textContent=`${visible.length} 条`;let list=$('list');list.innerHTML='';
+if(!visible.length){list.innerHTML='<div class="empty">这里还没有任务。<br>添加任务或导入图片开始整理吧。</div>';return}
+visible.forEach(t=>{let el=document.createElement('div');el.className='task'+(t.done?' done':'');let tag=t.due?(t.due<now&&!t.done?'red':t.due===now&&!t.done?'red':'blue'):'';
+el.innerHTML=`<input class="check" type="checkbox" ${t.done?'checked':''}><div class="taskbody"><div class="tasktitle"></div><div class="taskmeta"><span class="tag ${tag}">${t.due?(t.due<now&&!t.done?'逾期 · ':t.due===now&&!t.done?'今天 · ':'截止 · ')+t.due:'未设日期'}</span>${t.note?'<span class="tag">'+escapeHTML(t.note)+'</span>':''}</div></div><div class="taskbuttons"><button class="iconbtn edit">✎</button><button class="iconbtn del">×</button></div>`;
+el.querySelector('.tasktitle').textContent=t.title;el.querySelector('.check').onchange=e=>{t.done=e.target.checked;save()};el.querySelector('.edit').onclick=()=>openEditor(t);el.querySelector('.del').onclick=()=>{if(confirm('删除这条任务？')){tasks=tasks.filter(x=>x!==t);save()}};list.append(el)})
+}
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openEditor(t=null){editing=t;$('editorTitle').textContent=t?'编辑任务':'添加任务';$('titleInput').value=t?.title||'';$('dateInput').value=t?.due||'';$('reminderInput').value=String(t?.reminder??60);$('noteInput').value=t?.note||'';$('editor').classList.add('show')}
+$('addBtn').onclick=()=>openEditor();$('cancelEdit').onclick=()=> $('editor').classList.remove('show');
+$('saveTask').onclick=()=>{let title=$('titleInput').value.trim();if(!title)return alert('请填写任务内容');let data={title,due:$('dateInput').value,reminder:Number($('reminderInput').value),note:$('noteInput').value.trim(),done:false};if(editing)Object.assign(editing,data);else tasks.push({...data,id:Date.now()});$('editor').classList.remove('show');save()};
+$('tabs').onclick=e=>{let b=e.target.closest('.tab');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));render()};
+$('imageBtn').onclick=()=>{$('ocrOverlay').classList.add('show')};$('cancelOCR').onclick=()=> $('ocrOverlay').classList.remove('show');
+$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;if(!window.Tesseract){$('ocrStatus').textContent='OCR组件未加载。请检查网络，或直接粘贴/输入文字。';return}
+$('ocrStatus').textContent='正在识别图片…请稍等。';try{let result=await Tesseract.recognize(f,'chi_sim+eng',{logger:m=>{if(m.status==='recognizing text')$('ocrStatus').textContent=`识别中 ${Math.round(m.progress*100)}%`}});$('ocrText').value=result.data.text;$('ocrStatus').textContent='识别完成。请检查文字和日期后导入。'}catch(err){$('ocrStatus').textContent='识别失败：'+err.message}};
+$('importOCR').onclick=()=>{let lines=$('ocrText').value.split(/\n/).map(x=>x.trim()).filter(Boolean);if(!lines.length)return alert('请先识别图片或输入文字');let newTasks=lines.map(parseLine).map(x=>({...x,reminder:60,note:'图片导入',done:false,id:Date.now()+Math.random()}));tasks.push(...newTasks);$('ocrOverlay').classList.remove('show');$('ocrText').value='';save();alert(`导入 ${newTasks.length} 条任务。请核对日期解析结果。`)};
+async function requestNotif(){if('Notification'in window&&Notification.permission==='default')try{await Notification.requestPermission()}catch{}}
+requestNotif();
+function reminderCheck(){let now=new Date(),today=todayISO();tasks.forEach(t=>{if(t.done||!t.due||t.reminder===-1)return;let due=new Date(t.due+'T09:00:00'),alertAt=new Date(due.getTime()-t.reminder*60000),key=t.id+'_'+today;if(now>=alertAt&&!localStorage.getItem('reminded_'+key)){localStorage.setItem('reminded_'+key,'1');if('Notification'in window&&Notification.permission==='granted')new Notification('拾日 · 待办提醒',{body:t.title+' · 截止 '+t.due});else if(now.getHours()>=8)alert('待办提醒：'+t.title+'（截止 '+t.due+'）')}})}
+setInterval(reminderCheck,60000);render();
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
