@@ -20,6 +20,17 @@
 .weekbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 12px}.weekbar strong{font-size:14px}.weekbar button{border:0;background:white;border-radius:10px;padding:8px 12px;color:var(--ink);cursor:pointer}.weekgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.daycol{background:white;border:1px solid var(--line);border-radius:13px;min-height:135px;padding:8px 6px;min-width:0}.dayhead{text-align:center;font-size:12px;color:var(--muted);margin-bottom:8px}.dayhead b{display:block;color:var(--ink);font-size:17px;margin-top:3px}.daycol.today{border:2px solid #8996e8;background:#f9f9ff}.daytask{display:block;width:100%;border:0;text-align:left;background:#eef0ff;color:#4e5eb8;border-radius:7px;padding:6px;margin:5px 0;font-size:11px;line-height:1.35;overflow-wrap:anywhere;cursor:pointer}.daytask.done{background:#f0f1f4;color:#999;text-decoration:line-through}
 .overlay{display:none;position:fixed;inset:0;background:#20223666;z-index:10;align-items:flex-end;justify-content:center}.overlay.show{display:flex}.sheet{width:100%;max-width:780px;background:white;border-radius:25px 25px 0 0;padding:20px;max-height:90vh;overflow:auto}.sheet h3{margin:0 0 16px}.field{margin:12px 0}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}.field input,.field textarea,.field select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit}.field textarea{min-height:100px}.sheetactions{display:flex;gap:10px;margin-top:16px}.sheetactions .btn{flex:1}.notice{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}.filebox{border:2px dashed #cbd0f2;padding:20px;border-radius:16px;text-align:center;color:var(--muted)}.previewrow{border:1px solid var(--line);padding:12px;border-radius:14px;margin:10px 0}.previewrow input,.previewrow textarea,.previewrow select{width:100%;padding:9px;margin:5px 0;border:1px solid var(--line);border-radius:8px}.previewrow textarea{min-height:55px}
 @media(min-width:600px){.app{padding-top:25px}.overlay{align-items:center}.sheet{border-radius:25px;width:92%}}@media(max-width:560px){.weekgrid{gap:4px}.daycol{padding:6px 3px;min-height:110px}.dayhead{font-size:10px}.dayhead b{font-size:14px}.daytask{font-size:10px;padding:4px 3px}.task{padding:12px;gap:8px}.taskbuttons{gap:3px}.iconbtn{padding:6px}}
+.friend-panel{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
+.friend-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+.friend-tools{display:flex;gap:8px;margin:12px 0}
+.friend-tools input{flex:1;min-width:0;padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit}
+.friend-code{display:inline-block;background:#eef0ff;color:#5263c7;padding:7px 11px;border-radius:10px;font-weight:750;letter-spacing:1px;margin:8px 0}
+.friend-item{border:1px solid var(--line);border-radius:13px;padding:12px;margin:9px 0}
+.friend-item-title{font-weight:700}
+.friend-task{font-size:13px;padding:8px 10px;background:#f6f7fb;border-radius:9px;margin-top:7px}
+.friend-muted{font-size:12px;color:var(--muted);line-height:1.6}
+.friend-actions{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
+.friend-actions .btn{padding:8px 11px;font-size:12px}
 </style>
 </head>
 <body>
@@ -35,6 +46,43 @@
  </div>
  <div id="signedInActions" style="display:none"><button class="btn" id="syncBtn">立即同步</button> <button class="btn" id="logoutBtn">退出登录</button></div>
  <div id="authMessage" class="smallstatus">未登录时，任务仍保存在当前设备。</div>
+</section>
+<section class="friend-panel" id="friendPanel" style="display:none">
+  <div class="friend-head">
+    <span>👥 好友与任务共享</span>
+    <button class="btn" id="refreshFriends">刷新</button>
+  </div>
+
+  <div class="friend-muted">你的好友码（分享给想添加你的人）</div>
+  <div class="friend-code" id="myFriendCode">读取中…</div>
+  <button class="btn" id="copyFriendCode">复制好友码</button>
+
+  <div class="friend-tools">
+    <input id="friendCodeInput" placeholder="输入对方的好友码">
+    <button class="btn primary" id="sendFriendRequest">添加</button>
+  </div>
+
+  <div class="friend-muted">
+    好友关系建立后，双方会自动共享未完成任务。好友只能查看任务名称、日期和分类。
+  </div>
+
+  <div id="friendStatus" class="friend-muted">好友功能准备就绪</div>
+
+  <div class="friend-item">
+    <div class="friend-head">
+      <span>收到的申请</span>
+      <span id="incomingCount">0 条</span>
+    </div>
+    <div id="incomingRequests"></div>
+  </div>
+
+  <div class="friend-item">
+    <div class="friend-head">
+      <span>我的好友</span>
+      <span id="friendsCount">0 位</span>
+    </div>
+    <div id="friendsList"></div>
+  </div>
 </section>
 <section class="hero"><h2>把时间，整理得刚刚好。</h2><p>图片提取任务 · 截止日期排序 · 重点标注 · 智能分类</p><div class="stats"><div class="stat"><strong id="remaining">0</strong><small>待完成</small></div><div class="stat"><strong id="todayCount">0</strong><small>今日到期</small></div><div class="stat"><strong id="doneCount">0</strong><small>已完成</small></div></div></section>
 <div class="actions"><button class="btn primary" id="addBtn">＋ 添加任务</button><button class="btn" id="imageBtn">▧ 图片识别</button></div>
@@ -138,8 +186,287 @@ async function authAction(mode){
 $('loginBtn').onclick=()=>authAction('login');$('signupBtn').onclick=()=>authAction('signup');
 $('logoutBtn').onclick=async()=>{let {error}=await sb.auth.signOut();if(error)setAccountMessage(error.message);else{cloudUser=null;lastCloudIds=new Set();updateAccountUI();setAccountMessage('已退出。此设备上的任务仍会保留。')}};
 $('syncBtn').onclick=()=>cloudSync();
-sb.auth.onAuthStateChange((_event,session)=>{const user=session?.user||null;if(user&&(!cloudUser||cloudUser.id!==user.id)){cloudUser=user;updateAccountUI();queueMicrotask(()=>loadCloudTasks())}else if(!user&&cloudUser){cloudUser=null;lastCloudIds=new Set();updateAccountUI()}});
-(async()=>{const {data,error}=await sb.auth.getSession();if(error){setAccountMessage(error.message);updateAccountUI();return}if(data.session?.user){cloudUser=data.session.user;updateAccountUI();await loadCloudTasks()}else updateAccountUI()})();
+sb.auth.onAuthStateChange((_event,session)=>{
+  const user=session?.user||null;
+
+  if(user&&(!cloudUser||cloudUser.id!==user.id)){
+    cloudUser=user;
+    updateAccountUI();
+
+    queueMicrotask(async()=>{
+      await loadCloudTasks();
+      await loadFriendData();
+    });
+
+  }else if(!user&&cloudUser){
+    cloudUser=null;
+    lastCloudIds=new Set();
+    $('friendPanel').style.display='none';
+    updateAccountUI();
+  }
+});
+(async()=>{
+  const {data,error}=await sb.auth.getSession();
+
+  if(error){
+    setAccountMessage(error.message);
+    updateAccountUI();
+    return;
+  }
+
+  if(data.session?.user){
+    cloudUser=data.session.user;
+    updateAccountUI();
+    await loadCloudTasks();
+    await loadFriendData();
+  }else{
+    updateAccountUI();
+  }
+})();
+
+/* ===== 好友系统 ===== */
+let friendRows = [];
+
+function friendStatus(message) {
+  $('friendStatus').textContent = message;
+}
+
+function shortId(value) {
+  return String(value || '').slice(0, 8) + '…';
+}
+
+async function loadFriendData() {
+  if (!cloudUser) return;
+
+  $('friendPanel').style.display = 'block';
+  friendStatus('正在加载好友信息…');
+
+  try {
+    const codeResult = await sb.rpc('get_my_friend_code');
+    if (codeResult.error) throw codeResult.error;
+
+    $('myFriendCode').textContent = codeResult.data || '尚未生成';
+
+    const [friendsResult, requestsResult] = await Promise.all([
+      sb.rpc('get_my_friends'),
+      sb.from('friend_requests')
+        .select('id,sender_id,receiver_id,status,created_at')
+        .eq('receiver_id', cloudUser.id)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+    ]);
+
+    if (friendsResult.error) throw friendsResult.error;
+    if (requestsResult.error) throw requestsResult.error;
+
+    friendRows = friendsResult.data || [];
+    renderFriendData(requestsResult.data || []);
+
+    friendStatus('好友信息已同步。共享内容仅包含未完成任务的名称、日期和分类。');
+  } catch (error) {
+    friendStatus('好友信息加载失败：' + error.message);
+  }
+}
+
+function renderFriendData(incoming) {
+  $('incomingCount').textContent = incoming.length + ' 条';
+  $('incomingRequests').innerHTML = '';
+
+  if (!incoming.length) {
+    $('incomingRequests').textContent = '暂时没有新的好友申请。';
+  }
+
+  incoming.forEach(req => {
+    const item = document.createElement('div');
+    item.className = 'friend-item';
+
+    const title = document.createElement('div');
+    title.className = 'friend-item-title';
+    title.textContent = '来自用户 ' + shortId(req.sender_id) + ' 的申请';
+
+    const actions = document.createElement('div');
+    actions.className = 'friend-actions';
+
+    const accept = document.createElement('button');
+    accept.className = 'btn primary';
+    accept.textContent = '接受';
+
+    const reject = document.createElement('button');
+    reject.className = 'btn';
+    reject.textContent = '拒绝';
+
+    accept.onclick = () => respondFriend(req.id, true);
+    reject.onclick = () => respondFriend(req.id, false);
+
+    actions.append(accept, reject);
+    item.append(title, actions);
+    $('incomingRequests').append(item);
+  });
+
+  $('friendsCount').textContent = friendRows.length + ' 位';
+  $('friendsList').innerHTML = '';
+
+  if (!friendRows.length) {
+    $('friendsList').textContent =
+      '还没有好友。添加好友后，这里会显示对方未完成的任务。';
+  }
+
+  friendRows.forEach(friend => {
+    const item = document.createElement('div');
+    item.className = 'friend-item';
+
+    const title = document.createElement('div');
+    title.className = 'friend-item-title';
+    title.textContent = '好友 ' + shortId(friend.friend_id);
+
+    const actions = document.createElement('div');
+    actions.className = 'friend-actions';
+
+    const view = document.createElement('button');
+    view.className = 'btn primary';
+    view.textContent = '查看未完成任务';
+
+    const remove = document.createElement('button');
+    remove.className = 'btn';
+    remove.textContent = '删除好友';
+
+    const tasksBox = document.createElement('div');
+    tasksBox.className = 'friend-tasks';
+
+    view.onclick = async () => {
+      view.disabled = true;
+      view.textContent = '加载中…';
+      tasksBox.textContent = '';
+
+      try {
+        const result = await sb.rpc('get_friend_tasks', {
+          p_friend_id: friend.friend_id
+        });
+
+        if (result.error) throw result.error;
+
+        if (!result.data || !result.data.length) {
+          tasksBox.textContent = '对方目前没有未完成任务。';
+          tasksBox.className = 'friend-tasks friend-muted';
+        } else {
+          tasksBox.className = 'friend-tasks';
+
+          result.data.forEach(task => {
+            const row = document.createElement('div');
+            row.className = 'friend-task';
+
+            const name = document.createElement('strong');
+            name.textContent = task.title || '未命名任务';
+
+            const meta = document.createElement('div');
+            meta.className = 'friend-muted';
+            meta.textContent =
+              (task.due ? '截止：' + task.due + ' · ' : '') +
+              (task.category || '其他');
+
+            row.append(name, meta);
+            tasksBox.append(row);
+          });
+        }
+      } catch (error) {
+        tasksBox.textContent = '读取失败：' + error.message;
+      } finally {
+        view.disabled = false;
+        view.textContent = '刷新未完成任务';
+      }
+    };
+
+    remove.onclick = async () => {
+      if (!confirm('确定删除这位好友？删除后双方将无法查看彼此任务。')) return;
+
+      remove.disabled = true;
+
+      const result = await sb.rpc('remove_friend', {
+        p_friend_id: friend.friend_id
+      });
+
+      if (result.error) {
+        friendStatus('删除失败：' + result.error.message);
+        remove.disabled = false;
+        return;
+      }
+
+      friendStatus('已删除好友。');
+      await loadFriendData();
+    };
+
+    actions.append(view, remove);
+    item.append(title, actions, tasksBox);
+    $('friendsList').append(item);
+  });
+}
+
+async function respondFriend(id, accept) {
+  friendStatus(accept ? '正在接受好友申请…' : '正在拒绝好友申请…');
+
+  const { error } = await sb.rpc('respond_friend_request', {
+    p_request_id: id,
+    p_accept: accept
+  });
+
+  if (error) {
+    friendStatus('处理失败：' + error.message);
+    return;
+  }
+
+  friendStatus(accept ? '已成为好友！' : '已拒绝好友申请。');
+  await loadFriendData();
+}
+
+$('sendFriendRequest').onclick = async () => {
+  const code = $('friendCodeInput').value.trim();
+
+  if (!code) {
+    friendStatus('请先输入好友码。');
+    return;
+  }
+
+  $('sendFriendRequest').disabled = true;
+  friendStatus('正在发送好友申请…');
+
+  try {
+    const { data, error } = await sb.rpc('send_friend_request', {
+      p_friend_code: code
+    });
+
+    if (error) throw error;
+
+    friendStatus(
+      data === 'already_pending'
+        ? '已经发送过申请，请等待对方处理。'
+        : '好友申请已发送，等待对方接受。'
+    );
+
+    $('friendCodeInput').value = '';
+  } catch (error) {
+    friendStatus('发送失败：' + error.message);
+  } finally {
+    $('sendFriendRequest').disabled = false;
+  }
+};
+
+$('refreshFriends').onclick = loadFriendData;
+
+$('copyFriendCode').onclick = () => {
+  const code = $('myFriendCode').textContent;
+
+  if (!code || code === '读取中…' || code === '尚未生成') return;
+
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(code)
+      .then(() => friendStatus('好友码已复制。'))
+      .catch(() => friendStatus('复制失败，请手动复制好友码。'));
+  } else {
+    friendStatus('请手动复制好友码。');
+  }
+};
+/* ===== 好友系统结束 ===== */
+
 async function requestNotif(){if('Notification'in window&&Notification.permission==='default')try{await Notification.requestPermission()}catch{}}
 requestNotif();
 function reminderCheck(){let now=new Date();tasks.forEach(t=>{if(t.done||!t.due||t.reminder===-1)return;let due=new Date(t.due+'T09:00:00'),alertAt=new Date(due.getTime()-(t.reminder??60)*60000),key=t.id+'_'+t.due;if(now>=alertAt&&!localStorage.getItem('reminded_'+key)){localStorage.setItem('reminded_'+key,'1');if('Notification'in window&&Notification.permission==='granted')new Notification('拾日 · 待办提醒',{body:t.title+' · 截止 '+t.due});else if(now.getHours()>=8)alert('待办提醒：'+t.title+'（截止 '+t.due+'）')}})}
