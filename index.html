@@ -715,6 +715,41 @@ $('friendOverlay').onclick = (e) => {
   }
 };
 /* ===== 好友弹窗开关结束 ===== */
+ /* ===== 底部导航跳转 ===== */
+
+function setNavActive(id) {
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.id === id);
+  });
+}
+
+// 待办
+$('navTodo').onclick = () => {
+  $('friendOverlay').classList.remove('show');
+  setNavActive('navTodo');
+  document.querySelector('.hero').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+};
+
+// 好友
+$('navFriends').onclick = () => {
+  setNavActive('navFriends');
+  $('friendToggleBtn').click();
+};
+
+// 我的
+$('navMine').onclick = () => {
+  $('friendOverlay').classList.remove('show');
+  setNavActive('navMine');
+  document.querySelector('.account').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+};
+
+/* ===== 底部导航跳转结束 ===== */
 /* ===== 好友系统结束 ===== */
  // 每分钟自动同步好友未完成任务
 setInterval(() => {
