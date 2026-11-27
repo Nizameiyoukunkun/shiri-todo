@@ -1,95 +1,145 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#6576d9"><title>拾日 · 智能待办</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6576d9">
+<title>拾日 · 智能待办</title>
 <link rel="manifest" href="manifest.json">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#f5f6fb;--ink:#25283b;--muted:#777b90;--accent:#6475d8;--line:#e8eaf3;--green:#4eaa88}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
 .app{max-width:900px;margin:auto;padding:16px 16px 90px}.head{padding:22px 8px 18px}.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:22px}.logo{background:#6576d9;color:white;border-radius:13px;width:40px;height:40px;display:grid;place-items:center}.date{color:var(--muted);margin-top:7px;font-size:14px}
+.account{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}.account input{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:4px 0;font:inherit}.account-actions{display:flex;gap:8px;margin-top:8px}.account-actions .btn{flex:1}.smallstatus{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
 .hero{background:linear-gradient(135deg,#6576d9,#8c9ae8);border-radius:22px;padding:20px;color:white}.hero h2{font-size:18px;margin:0 0 6px}.hero p{margin:0;font-size:13px}.stats{display:flex;gap:12px;margin-top:18px}.stat{background:#ffffff22;border:1px solid #ffffff2b;border-radius:15px;padding:10px 14px;flex:1}.stat strong{font-size:22px;display:block}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.btn{border:0;border-radius:15px;padding:13px 14px;font-size:14px;font-weight:650;background:white;color:var(--ink);cursor:pointer}.btn.primary{background:var(--accent);color:white}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.btn{border:0;border-radius:15px;padding:13px 14px;font-size:14px;font-weight:650;background:white;color:var(--ink);cursor:pointer}.btn.primary{background:var(--accent);color:white}.btn:disabled{opacity:.55;cursor:wait}
 .tabs{display:flex;gap:8px;overflow:auto;margin:16px 0 12px;padding-bottom:3px}.tab{border:0;background:white;border-radius:20px;padding:9px 14px;white-space:nowrap;color:var(--muted);cursor:pointer}.tab.active{background:#e6e9ff;color:#5263c7;font-weight:700}
 .toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:10px 0 14px}.toolbar select{border:1px solid var(--line);background:white;border-radius:11px;padding:10px 12px;color:var(--ink);font:inherit}.section-title{display:flex;justify-content:space-between;margin:18px 2px 10px;font-weight:700}.section-title span{font-size:13px;color:var(--muted);font-weight:500}
-.list{display:flex;flex-direction:column;gap:10px}.task{background:white;border:1px solid var(--line);border-radius:17px;padding:14px;display:flex;gap:12px;align-items:flex-start}.check{margin-top:3px;width:22px;height:22px;accent-color:var(--green)}.taskbody{flex:1;min-width:0}.tasktitle{font-weight:650;word-break:break-word}.task.done .tasktitle{text-decoration:line-through;color:#9ca0b0}.taskmeta{font-size:12px;color:var(--muted);margin-top:7px;display:flex;flex-wrap:wrap;gap:7px}.tag{padding:3px 8px;border-radius:8px;background:#f0f1f8}.tag.red{background:#ffeded;color:#c7545b}.tag.blue{background:#edf0ff;color:#5868c6}.tag.purple{background:#f1eaff;color:#7655ad}
-.taskbuttons{display:flex;gap:5px}.iconbtn{border:0;background:#f4f5fa;border-radius:9px;padding:7px;cursor:pointer;color:#69708b}.star{font-size:18px}.star.on{color:#e6a627;background:#fff6df}.empty{text-align:center;padding:35px;color:var(--muted);background:white;border-radius:18px}
+.list{display:flex;flex-direction:column;gap:10px}.task{background:white;border:1px solid var(--line);border-radius:17px;padding:14px;display:flex;gap:12px;align-items:flex-start}.check{margin-top:3px;width:22px;height:22px;accent-color:var(--green)}.taskbody{flex:1;min-width:0}.tasktitle{font-weight:650;word-break:break-word}.task.done .tasktitle{text-decoration:line-through;color:#9ca0b0}.taskmeta{font-size:12px;color:var(--muted);margin-top:7px;display:flex;flex-wrap:wrap;gap:7px}.tag{padding:3px 8px;border-radius:8px;background:#f0f1f8}.tag.red{background:#ffeded;color:#c7545b}.tag.blue{background:#edf0ff;color:#5868c6}.tag.purple{background:#f1eaff;color:#7655ad}.taskbuttons{display:flex;gap:5px}.iconbtn{border:0;background:#f4f5fa;border-radius:9px;padding:7px;cursor:pointer;color:#69708b}.star{font-size:18px}.star.on{color:#e6a627;background:#fff6df}.empty{text-align:center;padding:35px;color:var(--muted);background:white;border-radius:18px}
 .weekbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 12px}.weekbar strong{font-size:14px}.weekbar button{border:0;background:white;border-radius:10px;padding:8px 12px;color:var(--ink);cursor:pointer}.weekgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.daycol{background:white;border:1px solid var(--line);border-radius:13px;min-height:135px;padding:8px 6px;min-width:0}.dayhead{text-align:center;font-size:12px;color:var(--muted);margin-bottom:8px}.dayhead b{display:block;color:var(--ink);font-size:17px;margin-top:3px}.daycol.today{border:2px solid #8996e8;background:#f9f9ff}.daytask{display:block;width:100%;border:0;text-align:left;background:#eef0ff;color:#4e5eb8;border-radius:7px;padding:6px;margin:5px 0;font-size:11px;line-height:1.35;overflow-wrap:anywhere;cursor:pointer}.daytask.done{background:#f0f1f4;color:#999;text-decoration:line-through}
 .overlay{display:none;position:fixed;inset:0;background:#20223666;z-index:10;align-items:flex-end;justify-content:center}.overlay.show{display:flex}.sheet{width:100%;max-width:780px;background:white;border-radius:25px 25px 0 0;padding:20px;max-height:90vh;overflow:auto}.sheet h3{margin:0 0 16px}.field{margin:12px 0}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}.field input,.field textarea,.field select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit}.field textarea{min-height:100px}.sheetactions{display:flex;gap:10px;margin-top:16px}.sheetactions .btn{flex:1}.notice{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}.filebox{border:2px dashed #cbd0f2;padding:20px;border-radius:16px;text-align:center;color:var(--muted)}.previewrow{border:1px solid var(--line);padding:12px;border-radius:14px;margin:10px 0}.previewrow input,.previewrow textarea,.previewrow select{width:100%;padding:9px;margin:5px 0;border:1px solid var(--line);border-radius:8px}.previewrow textarea{min-height:55px}
-@media(min-width:600px){.app{padding-top:25px}.overlay{align-items:center}.sheet{border-radius:25px;width:92%}}
-@media(max-width:560px){.weekgrid{gap:4px}.daycol{padding:6px 3px;min-height:110px}.dayhead{font-size:10px}.dayhead b{font-size:14px}.daytask{font-size:10px;padding:4px 3px}.task{padding:12px;gap:8px}.taskbuttons{gap:3px}.iconbtn{padding:6px}}
+@media(min-width:600px){.app{padding-top:25px}.overlay{align-items:center}.sheet{border-radius:25px;width:92%}}@media(max-width:560px){.weekgrid{gap:4px}.daycol{padding:6px 3px;min-height:110px}.dayhead{font-size:10px}.dayhead b{font-size:14px}.daytask{font-size:10px;padding:4px 3px}.task{padding:12px;gap:8px}.taskbuttons{gap:3px}.iconbtn{padding:6px}}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="head"><div class="brand"><div class="logo">✦</div>拾日 · 智能待办</div><div class="date" id="today"></div></header>
+<section class="account">
+ <div style="font-weight:700;margin-bottom:10px">☁️ 账号与云端同步</div>
+ <div id="accountStatus" style="font-size:13px;color:#777b90;margin-bottom:10px">正在检查登录状态…</div>
+ <div id="authFields">
+  <input id="authEmail" type="email" placeholder="邮箱地址" autocomplete="email">
+  <input id="authPassword" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password">
+  <div class="account-actions"><button class="btn primary" id="loginBtn">登录</button><button class="btn" id="signupBtn">注册</button></div>
+ </div>
+ <div id="signedInActions" style="display:none"><button class="btn" id="syncBtn">立即同步</button> <button class="btn" id="logoutBtn">退出登录</button></div>
+ <div id="authMessage" class="smallstatus">未登录时，任务仍保存在当前设备。</div>
+</section>
 <section class="hero"><h2>把时间，整理得刚刚好。</h2><p>图片提取任务 · 截止日期排序 · 重点标注 · 智能分类</p><div class="stats"><div class="stat"><strong id="remaining">0</strong><small>待完成</small></div><div class="stat"><strong id="todayCount">0</strong><small>今日到期</small></div><div class="stat"><strong id="doneCount">0</strong><small>已完成</small></div></div></section>
 <div class="actions"><button class="btn primary" id="addBtn">＋ 添加任务</button><button class="btn" id="imageBtn">▧ 图片识别</button></div>
-<div class="tabs" id="tabs">
-<button class="tab active" data-filter="all">全部</button><button class="tab" data-filter="star">★ 重点</button><button class="tab" data-filter="today">今天</button><button class="tab" data-filter="week">未来7天</button><button class="tab" data-filter="overdue">逾期</button><button class="tab" data-filter="done">已完成</button><button class="tab" data-filter="weekview">周视图</button>
-</div>
+<div class="tabs" id="tabs"><button class="tab active" data-filter="all">全部</button><button class="tab" data-filter="star">★ 重点</button><button class="tab" data-filter="today">今天</button><button class="tab" data-filter="week">未来7天</button><button class="tab" data-filter="overdue">逾期</button><button class="tab" data-filter="done">已完成</button><button class="tab" data-filter="weekview">周视图</button></div>
 <div class="toolbar"><label for="categoryFilter">分类筛选</label><select id="categoryFilter"><option value="all">全部分类</option><option value="课程">课程</option><option value="作业">作业</option><option value="考试">考试</option><option value="活动">活动</option><option value="生活">生活</option><option value="其他">其他</option></select><button class="btn" id="clearCategory" style="padding:10px 12px">清除筛选</button></div>
 <div class="section-title">任务清单 <span id="listCaption"></span></div><div id="weekPanel" hidden></div><div class="list" id="list"></div>
-<div class="notice">任务保存在当前设备浏览器中。提醒可能受浏览器后台限制。旧任务会根据内容自动识别分类，你也可以手动修改。</div>
+<div class="notice">已登录时任务会同步到云端；未登录时保存在当前设备。浏览器通知可能受系统后台限制。</div>
 </div>
-
 <div class="overlay" id="editor"><div class="sheet"><h3 id="editorTitle">添加任务</h3>
-<div class="field"><label>任务内容</label><input id="titleInput" placeholder="例如：交英语作业"></div>
-<div class="field"><label>截止日期</label><input id="dateInput" type="date"></div>
+<div class="field"><label>任务内容</label><input id="titleInput" placeholder="例如：交英语作业"></div><div class="field"><label>截止日期</label><input id="dateInput" type="date"></div>
 <div class="field"><label>分类</label><select id="categoryInput"><option value="auto">自动识别</option><option value="课程">课程</option><option value="作业">作业</option><option value="考试">考试</option><option value="活动">活动</option><option value="生活">生活</option><option value="其他">其他</option></select></div>
 <div class="field"><label>提醒</label><select id="reminderInput"><option value="0">截止日当天 09:00</option><option value="60">提前1小时</option><option value="1440">提前1天</option><option value="4320">提前3天</option><option value="-1">不提醒</option></select></div>
 <div class="field"><label>备注（可选）</label><textarea id="noteInput"></textarea></div><div class="field"><label><input id="starInput" type="checkbox"> 标记为重点任务 ★</label></div>
 <div class="sheetactions"><button class="btn" id="cancelEdit">取消</button><button class="btn primary" id="saveTask">保存任务</button></div></div></div>
-
 <div class="overlay" id="ocrOverlay"><div class="sheet"><h3>图片识别 / AI整理</h3><div class="filebox"><input type="file" id="fileInput" accept="image/*"><p>选择作业、课程通知或日程截图</p></div><div id="ocrStatus" class="notice">先识别图片文字，再由 AI 提取候选任务。请在导入前核对。</div><div class="field"><label>识别文字（可编辑）</label><textarea id="ocrText" placeholder="也可粘贴文字"></textarea></div><div id="turnstileBox"></div><div class="sheetactions"><button class="btn" id="cancelOCR">取消</button><button class="btn primary" id="aiExtract">AI提取任务</button></div><div id="preview"></div><div class="sheetactions" id="previewActions" style="display:none"><button class="btn" id="discardPreview">放弃</button><button class="btn primary" id="confirmImport">确认导入</button></div></div></div>
-
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script>
+'use strict';
 const KEY='shiri_tasks_v1',WORKER='https://shiri-ai.hhhnimeiyoukunkun.workers.dev/',SITEKEY='0x4AAAAAAGUdttgNGmsV-uF8';
+const SUPABASE_URL='https://kiaftmpviyfnwxxwkzer.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_wg4lmUDJVqDNKUporqQ79w_ZhDxwi0x';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let tasks=JSON.parse(localStorage.getItem(KEY)||'[]'),filter='all',editing=null,previewTasks=[],turnstileToken='',widgetId=null,weekOffset=0;
-const $=id=>document.getElementById(id);
-const CATEGORIES=['课程','作业','考试','活动','生活','其他'];
+let cloudUser=null,lastCloudIds=new Set(),cloudBusy=false,syncAgain=false;
+const $=id=>document.getElementById(id),CATEGORIES=['课程','作业','考试','活动','生活','其他'];
 function todayISO(){let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
-$('today').textContent=new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
-function guessCategory(title='',note=''){let s=(title+' '+note).toLowerCase();
- if(/考试|测验|期中|期末|quiz|test|exam/.test(s))return '考试';
- if(/作业|提交|上交|实验报告|报告|论文|习题|练习|截止|完成题|背诵|预习|复习/.test(s))return '作业';
- if(/上课|课程|课堂|听课|课表|讲座|选课|课程设计|实验课/.test(s))return '课程';
- if(/团日|志愿|比赛|活动|会议|答辩|社团|报名|演出|实践|竞赛/.test(s))return '活动';
- if(/买|取快递|缴费|预约|体检|整理|洗衣|出行|生活|生日/.test(s))return '生活';
- return '其他';
-}
-function categoryOf(t){return CATEGORIES.includes(t.category)?t.category:guessCategory(t.title||'',t.note||'')}
-function save(){localStorage.setItem(KEY,JSON.stringify(tasks));render()}
-function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function render(){let now=todayISO(),done=tasks.filter(t=>t.done).length,undone=tasks.filter(t=>!t.done);$('remaining').textContent=undone.length;$('doneCount').textContent=done;$('todayCount').textContent=undone.filter(t=>t.due===now).length;
- let sorted=[...tasks].sort((a,b)=>((a.done?1:0)-(b.done?1:0))||((a.due||'9999').localeCompare(b.due||'9999')));
- let visible=sorted.filter(t=>{let cat=$('categoryFilter').value;if(cat!=='all'&&categoryOf(t)!==cat)return false;if(filter==='done')return t.done;if(filter==='star')return t.star&&!t.done;if(filter==='today')return !t.done&&t.due===now;if(filter==='overdue')return !t.done&&t.due&&t.due<now;if(filter==='week'){let end=new Date();end.setDate(end.getDate()+7);let endstr=`${end.getFullYear()}-${String(end.getMonth()+1).padStart(2,'0')}-${String(end.getDate()).padStart(2,'0')}`;return !t.done&&t.due&&t.due>=now&&t.due<=endstr}return filter==='all'||filter==='weekview'||(!t.done&&filter!=='done')});
- $('listCaption').textContent=`${visible.length} 条`;let list=$('list'),week=$('weekPanel');list.innerHTML='';week.hidden=filter!=='weekview';
- if(filter==='weekview'){renderWeek(visible);return}
- if(!visible.length){list.innerHTML='<div class="empty">这里还没有任务。<br>添加任务或导入图片开始整理吧。</div>';return}
- visible.forEach(t=>{let el=document.createElement('div');el.className='task'+(t.done?' done':'');let tag=t.due?(t.due<now&&!t.done?'red':t.due===now&&!t.done?'red':'blue'):'';el.innerHTML=`<input class="check" type="checkbox" ${t.done?'checked':''}><div class="taskbody"><div class="tasktitle"></div><div class="taskmeta"><span class="tag ${tag}">${t.due?(t.due<now&&!t.done?'逾期 · ':t.due===now&&!t.done?'今天 · ':'截止 · ')+t.due:'未设日期'}</span><span class="tag purple">${categoryOf(t)}</span>${t.note?'<span class="tag">'+escapeHTML(t.note)+'</span>':''}</div></div><div class="taskbuttons"><button class="iconbtn star ${t.star?'on':''}">${t.star?'★':'☆'}</button><button class="iconbtn edit">✎</button><button class="iconbtn del">×</button></div>`;
- el.querySelector('.tasktitle').textContent=t.title;el.querySelector('.check').onchange=e=>{t.done=e.target.checked;save()};el.querySelector('.star').onclick=()=>{t.star=!t.star;save()};el.querySelector('.edit').onclick=()=>openEditor(t);el.querySelector('.del').onclick=()=>{if(confirm('删除这条任务？')){tasks=tasks.filter(x=>x!==t);save()}};list.append(el)});
-}
 function dateToISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
-function renderWeek(visible){let base=new Date();base.setHours(0,0,0,0);let monday=(base.getDay()+6)%7;base.setDate(base.getDate()-monday+weekOffset*7);let sunday=new Date(base);sunday.setDate(sunday.getDate()+6);
+$('today').textContent=new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+function guessCategory(title='',note=''){let s=(title+' '+note).toLowerCase();if(/考试|测验|期中|期末|quiz|test|exam/.test(s))return '考试';if(/作业|提交|上交|实验报告|报告|论文|习题|练习|截止|完成题|背诵|预习|复习/.test(s))return '作业';if(/上课|课程|课堂|听课|课表|讲座|选课|课程设计|实验课/.test(s))return '课程';if(/团日|志愿|比赛|活动|会议|答辩|社团|报名|演出|实践|竞赛/.test(s))return '活动';if(/买|取快递|缴费|预约|体检|整理|洗衣|出行|生活|生日/.test(s))return '生活';return '其他'}
+function categoryOf(t){return CATEGORIES.includes(t.category)?t.category:guessCategory(t.title||'',t.note||'')}
+function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ const now=todayISO(),done=tasks.filter(t=>t.done).length,undone=tasks.filter(t=>!t.done);
+ $('remaining').textContent=undone.length;$('doneCount').textContent=done;$('todayCount').textContent=undone.filter(t=>t.due===now).length;
+ let sorted=[...tasks].sort((a,b)=>((a.done?1:0)-(b.done?1:0))||((a.due||'9999').localeCompare(b.due||'9999')));
+ let visible=sorted.filter(t=>{let cat=$('categoryFilter').value;if(cat!=='all'&&categoryOf(t)!==cat)return false;if(filter==='done')return t.done;if(filter==='star')return t.star&&!t.done;if(filter==='today')return !t.done&&t.due===now;if(filter==='overdue')return !t.done&&t.due&&t.due<now;if(filter==='week'){let end=new Date();end.setDate(end.getDate()+7);return !t.done&&t.due&&t.due>=now&&t.due<=dateToISO(end)}return filter==='all'||filter==='weekview'||(!t.done&&filter!=='done')});
+ $('listCaption').textContent=`${visible.length} 条`;$('list').innerHTML='';$('weekPanel').hidden=filter!=='weekview';
+ if(filter==='weekview'){renderWeek(visible);return}
+ if(!visible.length){$('list').innerHTML='<div class="empty">这里还没有任务。<br>添加任务或导入图片开始整理吧。</div>';return}
+ visible.forEach(t=>{let el=document.createElement('div');el.className='task'+(t.done?' done':'');let tag=t.due?(t.due<now&&!t.done?'red':t.due===now&&!t.done?'red':'blue'):'';el.innerHTML=`<input class="check" type="checkbox" ${t.done?'checked':''}><div class="taskbody"><div class="tasktitle"></div><div class="taskmeta"><span class="tag ${tag}">${t.due?(t.due<now&&!t.done?'逾期 · ':t.due===now&&!t.done?'今天 · ':'截止 · ')+t.due:'未设日期'}</span><span class="tag purple">${categoryOf(t)}</span>${t.note?'<span class="tag">'+escapeHTML(t.note)+'</span>':''}</div></div><div class="taskbuttons"><button class="iconbtn star ${t.star?'on':''}">${t.star?'★':'☆'}</button><button class="iconbtn edit">✎</button><button class="iconbtn del">×</button></div>`;
+ el.querySelector('.tasktitle').textContent=t.title;el.querySelector('.check').onchange=e=>{t.done=e.target.checked;save()};el.querySelector('.star').onclick=()=>{t.star=!t.star;save()};el.querySelector('.edit').onclick=()=>openEditor(t);el.querySelector('.del').onclick=()=>{if(confirm('删除这条任务？')){tasks=tasks.filter(x=>x!==t);save()}};$('list').append(el)});
+}
+function renderWeek(visible){let base=new Date();base.setHours(0,0,0,0);base.setDate(base.getDate()-(base.getDay()+6)%7+weekOffset*7);let sunday=new Date(base);sunday.setDate(sunday.getDate()+6);
  $('weekPanel').innerHTML=`<div class="weekbar"><button id="prevWeek">‹ 上一周</button><strong>${dateToISO(base)} 至 ${dateToISO(sunday)}</strong><button id="nextWeek">下一周 ›</button></div><div class="weekgrid" id="weekGrid"></div>`;
  $('prevWeek').onclick=()=>{weekOffset--;render()};$('nextWeek').onclick=()=>{weekOffset++;render()};let grid=$('weekGrid'),names=['周一','周二','周三','周四','周五','周六','周日'];
- for(let i=0;i<7;i++){let d=new Date(base);d.setDate(base.getDate()+i);let iso=dateToISO(d),col=document.createElement('div');col.className='daycol'+(iso===todayISO()?' today':'');col.innerHTML=`<div class="dayhead">${names[i]}<b>${d.getMonth()+1}/${d.getDate()}</b></div>`;let dayTasks=visible.filter(t=>t.due===iso);dayTasks.forEach(t=>{let b=document.createElement('button');b.className='daytask'+(t.done?' done':'');b.textContent=(t.star?'★ ':'')+t.title;b.title=`${categoryOf(t)} · ${t.title}`;b.onclick=()=>openEditor(t);col.append(b)});if(!dayTasks.length){let empty=document.createElement('div');empty.style.cssText='font-size:10px;color:#b2b5c3;text-align:center;margin-top:18px';empty.textContent='—';col.append(empty)}grid.append(col)}
+ for(let i=0;i<7;i++){let d=new Date(base);d.setDate(base.getDate()+i);let iso=dateToISO(d),col=document.createElement('div');col.className='daycol'+(iso===todayISO()?' today':'');col.innerHTML=`<div class="dayhead">${names[i]}<b>${d.getMonth()+1}/${d.getDate()}</b></div>`;let dayTasks=visible.filter(t=>t.due===iso);dayTasks.forEach(t=>{let b=document.createElement('button');b.className='daytask'+(t.done?' done':'');b.textContent=(t.star?'★ ':'')+t.title;b.onclick=()=>openEditor(t);col.append(b)});if(!dayTasks.length){let e=document.createElement('div');e.style.cssText='font-size:10px;color:#b2b5c3;text-align:center;margin-top:18px';e.textContent='—';col.append(e)}grid.append(col)}
 }
 function openEditor(t=null){editing=t;$('editorTitle').textContent=t?'编辑任务':'添加任务';$('titleInput').value=t?.title||'';$('dateInput').value=t?.due||'';$('categoryInput').value=t?.category||'auto';$('reminderInput').value=String(t?.reminder??60);$('noteInput').value=t?.note||'';$('starInput').checked=!!t?.star;$('editor').classList.add('show')}
-$('addBtn').onclick=()=>openEditor();$('cancelEdit').onclick=()=> $('editor').classList.remove('show');
+function save(){localStorage.setItem(KEY,JSON.stringify(tasks));render();if(cloudUser)cloudSync()}
+$('addBtn').onclick=()=>openEditor();$('cancelEdit').onclick=()=>$('editor').classList.remove('show');
 $('saveTask').onclick=()=>{let title=$('titleInput').value.trim();if(!title)return alert('请填写任务内容');let chosen=$('categoryInput').value,data={title,due:$('dateInput').value,category:chosen==='auto'?guessCategory(title,$('noteInput').value):chosen,reminder:Number($('reminderInput').value),note:$('noteInput').value.trim(),star:$('starInput').checked};if(editing)Object.assign(editing,data);else tasks.push({...data,done:false,id:Date.now()});$('editor').classList.remove('show');save()};
 $('tabs').onclick=e=>{let b=e.target.closest('.tab');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));render()};
 $('categoryFilter').onchange=render;$('clearCategory').onclick=()=>{$('categoryFilter').value='all';render()};
 $('imageBtn').onclick=()=>{$('ocrOverlay').classList.add('show');setTimeout(initTurnstile,500)};
 $('cancelOCR').onclick=()=>{$('ocrOverlay').classList.remove('show');$('preview').innerHTML='';$('previewActions').style.display='none'};
-$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;if(!window.Tesseract){$('ocrStatus').textContent='OCR组件未加载，请粘贴文字或检查网络。';return}$('ocrStatus').textContent='正在识别图片…';try{let result=await Tesseract.recognize(f,'chi_sim+eng',{logger:m=>{if(m.status==='recognizing text')$('ocrStatus').textContent=`识别中 ${Math.round(m.progress*100)}%`}});$('ocrText').value=result.data.text;$('ocrStatus').textContent='识别完成。点击 AI提取任务，生成可编辑预览。'}catch(err){$('ocrStatus').textContent='识别失败：'+err.message}};
-function initTurnstile(){if(!window.turnstile||widgetId!==null)return;try{widgetId=turnstile.render('#turnstileBox',{sitekey:SITEKEY,callback:t=>turnstileToken=t,'expired-callback':()=>turnstileToken='', 'error-callback':()=>turnstileToken=''})}catch(e){$('ocrStatus').textContent='验证组件加载中，请稍后再试。'}}
-$('aiExtract').onclick=async()=>{let text=$('ocrText').value.trim();if(!text)return alert('请先识别图片或输入文字');initTurnstile();if(!turnstileToken)return alert('请先完成下方 Cloudflare 验证');$('aiExtract').disabled=true;$('ocrStatus').textContent='AI正在整理任务，请稍候…';try{let r=await fetch(WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,turnstileToken})});let data=await r.json();if(!r.ok)throw new Error(data.error||'请求失败');previewTasks=(data.tasks||[]).map(t=>({title:t.title||'',due:t.due||'',note:t.note||'',category:guessCategory(t.title||'',t.note||''),star:false}));if(!previewTasks.length)throw new Error('没有提取到任务');showPreview();$('ocrStatus').textContent='AI整理完成，请检查内容、日期、分类及重点标记。'}catch(e){$('ocrStatus').textContent='提取失败：'+e.message;turnstileToken='';if(window.turnstile&&widgetId!==null)try{turnstile.reset(widgetId)}catch{}}finally{$('aiExtract').disabled=false}};
+$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;if(!window.Tesseract){$('ocrStatus').textContent='OCR组件未加载，请粘贴文字或检查网络。';return}$('ocrStatus').textContent='正在识别图片…';try{let r=await Tesseract.recognize(f,'chi_sim+eng',{logger:m=>{if(m.status==='recognizing text')$('ocrStatus').textContent=`识别中 ${Math.round(m.progress*100)}%`}});$('ocrText').value=r.data.text;$('ocrStatus').textContent='识别完成。点击 AI提取任务，生成可编辑预览。'}catch(err){$('ocrStatus').textContent='识别失败：'+err.message}};
+function initTurnstile(){if(!window.turnstile||widgetId!==null)return;try{widgetId=turnstile.render('#turnstileBox',{sitekey:SITEKEY,callback:t=>turnstileToken=t,'expired-callback':()=>turnstileToken='','error-callback':()=>turnstileToken=''})}catch(e){$('ocrStatus').textContent='验证组件加载中，请稍后再试。'}}
+$('aiExtract').onclick=async()=>{let text=$('ocrText').value.trim();if(!text)return alert('请先识别图片或输入文字');initTurnstile();if(!turnstileToken)return alert('请先完成下方 Cloudflare 验证');$('aiExtract').disabled=true;$('ocrStatus').textContent='AI正在整理任务，请稍候…';try{let r=await fetch(WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,turnstileToken})}),data=await r.json();if(!r.ok)throw new Error(data.error||'请求失败');previewTasks=(data.tasks||[]).map(t=>({title:t.title||'',due:t.due||'',note:t.note||'',category:guessCategory(t.title||'',t.note||''),star:false}));if(!previewTasks.length)throw new Error('没有提取到任务');showPreview();$('ocrStatus').textContent='AI整理完成，请检查内容、日期、分类及重点标记。'}catch(e){$('ocrStatus').textContent='提取失败：'+e.message;turnstileToken='';if(window.turnstile&&widgetId!==null)try{turnstile.reset(widgetId)}catch{}}finally{$('aiExtract').disabled=false}};
 function showPreview(){let box=$('preview');box.innerHTML='<h3>导入前检查</h3>';previewTasks.forEach((t,i)=>{let row=document.createElement('div');row.className='previewrow';row.innerHTML=`<label>任务 ${i+1}</label><input class="ptitle" placeholder="任务名称"><input class="pdate" type="date"><select class="pcat"><option>课程</option><option>作业</option><option>考试</option><option>活动</option><option>生活</option><option>其他</option></select><textarea class="pnote" placeholder="备注"></textarea><label><input class="pstar" type="checkbox"> ★重点任务</label>`;row.querySelector('.ptitle').value=t.title;row.querySelector('.pdate').value=t.due;row.querySelector('.pcat').value=t.category||guessCategory(t.title,t.note);row.querySelector('.pnote').value=t.note;row.querySelector('.pstar').checked=t.star;box.append(row)});$('previewActions').style.display='flex'}
 $('discardPreview').onclick=()=>{previewTasks=[];$('preview').innerHTML='';$('previewActions').style.display='none'};
-$('confirmImport').onclick=()=>{let rows=[...$('preview').querySelectorAll('.previewrow')];let add=rows.map(row=>{let title=row.querySelector('.ptitle').value.trim(),note=row.querySelector('.pnote').value.trim();return {title,due:row.querySelector('.pdate').value,category:row.querySelector('.pcat').value||guessCategory(title,note),note,star:row.querySelector('.pstar').checked,reminder:60,done:false,id:Date.now()+Math.random()}}).filter(t=>t.title);if(!add.length)return alert('预览中没有有效任务');tasks.push(...add);save();$('ocrOverlay').classList.remove('show');$('ocrText').value='';$('preview').innerHTML='';$('previewActions').style.display='none';previewTasks=[];alert(`已导入 ${add.length} 条任务。`)};
+$('confirmImport').onclick=()=>{let rows=[...$('preview').querySelectorAll('.previewrow')],add=rows.map(row=>{let title=row.querySelector('.ptitle').value.trim(),note=row.querySelector('.pnote').value.trim();return{title,due:row.querySelector('.pdate').value,category:row.querySelector('.pcat').value||guessCategory(title,note),note,star:row.querySelector('.pstar').checked,reminder:60,done:false,id:Date.now()+Math.random()}}).filter(t=>t.title);if(!add.length)return alert('预览中没有有效任务');tasks.push(...add);save();$('ocrOverlay').classList.remove('show');$('ocrText').value='';$('preview').innerHTML='';$('previewActions').style.display='none';previewTasks=[];alert(`已导入 ${add.length} 条任务。`)};
+
+/* Cloud sync: UUIDs are assigned locally before upload; RLS limits each account to its own rows. */
+function uuid(){return crypto.randomUUID()}
+function isUUID(v){return typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v)}
+function setAccountMessage(s){$('authMessage').textContent=s}
+function updateAccountUI(){$('authFields').style.display=cloudUser?'none':'block';$('signedInActions').style.display=cloudUser?'block':'none';$('accountStatus').textContent=cloudUser?'已登录：'+cloudUser.email+' · 云端同步已启用':'尚未登录：任务暂存在当前设备'}
+async function cloudSync(){
+ if(!cloudUser)return;if(cloudBusy){syncAgain=true;return}cloudBusy=true;
+ try{
+  tasks.forEach(t=>{if(!isUUID(t.id))t.id=uuid()});
+  const rows=tasks.map(t=>({id:t.id,user_id:cloudUser.id,title:t.title,due:t.due||null,reminder:Number.isFinite(Number(t.reminder))?Number(t.reminder):60,note:t.note||'',star:!!t.star,done:!!t.done,category:categoryOf(t),updated_at:new Date().toISOString()}));
+  if(rows.length){const {error}=await sb.from('tasks').upsert(rows,{onConflict:'id'});if(error)throw error}
+  const current=new Set(tasks.map(t=>t.id)),removed=[...lastCloudIds].filter(id=>!current.has(id));
+  if(removed.length){const {error}=await sb.from('tasks').delete().eq('user_id',cloudUser.id).in('id',removed);if(error)throw error}
+  lastCloudIds=current;localStorage.setItem(KEY,JSON.stringify(tasks));setAccountMessage('同步完成 · '+tasks.length+' 条任务已保存到云端');
+ }catch(e){setAccountMessage('同步失败：'+(e.message||'请检查网络和 Supabase 表权限'))}
+ finally{cloudBusy=false;if(syncAgain){syncAgain=false;cloudSync()}}
+}
+async function loadCloudTasks(){
+ setAccountMessage('正在读取云端任务…');
+ const {data,error}=await sb.from('tasks').select('*').eq('user_id',cloudUser.id).order('created_at',{ascending:true});
+ if(error){setAccountMessage('读取失败：'+error.message);return}
+ if(data&&data.length){
+  tasks=data.map(r=>({id:r.id,title:r.title,due:r.due||'',reminder:r.reminder??60,note:r.note||'',star:!!r.star,done:!!r.done,category:r.category||'其他'}));
+  lastCloudIds=new Set(tasks.map(t=>t.id));localStorage.setItem(KEY,JSON.stringify(tasks));render();setAccountMessage('已载入云端 '+tasks.length+' 条任务');
+ }else if(tasks.length){
+  lastCloudIds=new Set();await cloudSync();setAccountMessage('已将本设备原有的 '+tasks.length+' 条任务迁移到云端');
+ }else{lastCloudIds=new Set();setAccountMessage('云端暂无任务，可以开始添加')}
+}
+async function authAction(mode){
+ let email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||!password)return setAccountMessage('请填写邮箱和密码');if(password.length<6)return setAccountMessage('密码至少需要 6 位');
+ setAccountMessage(mode==='signup'?'正在注册…':'正在登录…');
+ const {data,error}=mode==='signup'?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+ if(error){setAccountMessage('操作失败：'+error.message);return}
+ if(mode==='signup'&&!data.session){setAccountMessage('注册成功。若项目要求邮箱验证，请先到邮箱完成验证，再回来登录。');return}
+ setAccountMessage('验证成功，正在载入账号…');
+}
+$('loginBtn').onclick=()=>authAction('login');$('signupBtn').onclick=()=>authAction('signup');
+$('logoutBtn').onclick=async()=>{let {error}=await sb.auth.signOut();if(error)setAccountMessage(error.message);else{cloudUser=null;lastCloudIds=new Set();updateAccountUI();setAccountMessage('已退出。此设备上的任务仍会保留。')}};
+$('syncBtn').onclick=()=>cloudSync();
+sb.auth.onAuthStateChange((_event,session)=>{const user=session?.user||null;if(user&&(!cloudUser||cloudUser.id!==user.id)){cloudUser=user;updateAccountUI();queueMicrotask(()=>loadCloudTasks())}else if(!user&&cloudUser){cloudUser=null;lastCloudIds=new Set();updateAccountUI()}});
+(async()=>{const {data,error}=await sb.auth.getSession();if(error){setAccountMessage(error.message);updateAccountUI();return}if(data.session?.user){cloudUser=data.session.user;updateAccountUI();await loadCloudTasks()}else updateAccountUI()})();
 async function requestNotif(){if('Notification'in window&&Notification.permission==='default')try{await Notification.requestPermission()}catch{}}
 requestNotif();
 function reminderCheck(){let now=new Date();tasks.forEach(t=>{if(t.done||!t.due||t.reminder===-1)return;let due=new Date(t.due+'T09:00:00'),alertAt=new Date(due.getTime()-(t.reminder??60)*60000),key=t.id+'_'+t.due;if(now>=alertAt&&!localStorage.getItem('reminded_'+key)){localStorage.setItem('reminded_'+key,'1');if('Notification'in window&&Notification.permission==='granted')new Notification('拾日 · 待办提醒',{body:t.title+' · 截止 '+t.due});else if(now.getHours()>=8)alert('待办提醒：'+t.title+'（截止 '+t.due+'）')}})}
