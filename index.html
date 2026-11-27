@@ -749,7 +749,7 @@ $('friendOverlay').onclick = (e) => {
   }
 };
 /* ===== 好友弹窗开关结束 ===== */
- /* ===== 底部导航跳转 ===== */
+/* ===== 底部导航跳转 ===== */
 
 function setNavActive(id) {
   document.querySelectorAll('.nav-item').forEach(btn => {
@@ -757,10 +757,15 @@ function setNavActive(id) {
   });
 }
 
+function closeIndependentPages() {
+  document.querySelector('.account').classList.remove('mine-page-open');
+  $('friendOverlay').classList.remove('friends-page-open');
+  $('friendOverlay').classList.remove('show');
+}
+
 // 待办
 $('navTodo').onclick = () => {
-  $('friendOverlay').classList.remove('show');
-  document.querySelector('.account').classList.remove('mine-page-open');
+  closeIndependentPages();
   setNavActive('navTodo');
   document.querySelector('.hero').scrollIntoView({
     behavior: 'smooth',
@@ -769,15 +774,18 @@ $('navTodo').onclick = () => {
 };
 
 // 好友
-$('navFriends').onclick = () => {
+$('navFriends').onclick = async () => {
   document.querySelector('.account').classList.remove('mine-page-open');
+  $('friendOverlay').classList.remove('show');
+  $('friendOverlay').classList.add('friends-page-open');
   setNavActive('navFriends');
-  $('friendToggleBtn').click();
+  await loadFriendData();
+  await loadAllFriendTasks();
 };
 
 // 我的
 $('navMine').onclick = () => {
-  $('friendOverlay').classList.remove('show');
+  closeIndependentPages();
   setNavActive('navMine');
   document.querySelector('.account').classList.add('mine-page-open');
 };
