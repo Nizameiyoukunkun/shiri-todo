@@ -113,6 +113,72 @@
   background: transparent;
   overflow: visible;
 }
+ 
+/* ===== 拾日视觉升级：第一阶段 ===== */
+
+/* 全局背景与字体 */
+body {
+  background: #f5f6fa;
+}
+
+.app {
+  max-width: 900px;
+}
+
+/* 统一卡片圆角与阴影 */
+.account,
+.card,
+.sheet {
+  border-radius: 18px;
+}
+
+/* 底部导航升级 */
+.bottom-nav {
+  background: rgba(255, 255, 255, 0.94);
+  border-top: 1px solid #e9eaf1;
+  box-shadow: 0 -5px 24px rgba(35, 43, 75, 0.06);
+  padding-top: 10px;
+}
+
+.bottom-nav-inner {
+  max-width: 520px;
+}
+
+.nav-item {
+  transition: background 0.2s ease, color 0.2s ease;
+  font-weight: 600;
+  border-radius: 14px;
+}
+
+.nav-item.active {
+  background: #e9ecff;
+  color: #5969d8;
+}
+
+.nav-item.active .nav-icon {
+  transform: translateY(-2px);
+}
+
+.nav-item .nav-icon {
+  transition: transform 0.2s ease;
+}
+
+/* 手机端适配 */
+@media (max-width: 600px) {
+  .app {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .account.mine-page-open {
+    padding: 22px 16px;
+  }
+
+  .overlay.friends-page-open {
+    padding: 18px 12px;
+  }
+}
+
 </style>
 </head>
 <body>
