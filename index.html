@@ -597,6 +597,10 @@ $('friendOverlay').onclick = (e) => {
 };
 /* ===== 好友弹窗开关结束 ===== */
 /* ===== 好友系统结束 ===== */
+ // 每分钟自动同步好友未完成任务
+setInterval(() => {
+  if (cloudUser) loadAllFriendTasks();
+}, 60000);
 
 async function requestNotif(){if('Notification'in window&&Notification.permission==='default')try{await Notification.requestPermission()}catch{}}
 requestNotif();
