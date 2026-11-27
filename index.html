@@ -442,8 +442,51 @@ function renderFriendData(incoming) {
 
     const title = document.createElement('div');
     title.className = 'friend-item-title';
-    title.textContent = '好友 ' + shortId(friend.friend_id);
+    title.textContent = friend.remark
+  ? friend.remark + '（好友 ' + shortId(friend.friend_id) + '）'
+  : '好友 ' + shortId(friend.friend_id);
 
+const remarkBtn = document.createElement('button');
+remarkBtn.className = 'btn';
+remarkBtn.textContent = '修改备注';
+
+remarkBtn.onclick = async () => {
+  const value = prompt('请输入好友备注（最多20个字）', friend.remark || '');
+
+  if (value === null) return;
+
+  const remark = value.trim();
+
+  if (remark.length > 20) {
+    alert('备注不能超过20个字。');
+    return;
+  }
+
+  remarkBtn.disabled = true;
+
+  try {
+    const { error } = await sb.from('friend_notes').upsert({
+      owner_id: cloudUser.id,
+      friend_id: friend.friend_id,
+      remark
+    }, {
+      onConflict: 'owner_id,friend_id'
+    });
+
+    if (error) throw error;
+
+    friend.remark = remark;
+    title.textContent = remark
+      ? remark + '（好友 ' + shortId(friend.friend_id) + '）'
+      : '好友 ' + shortId(friend.friend_id);
+
+    friendStatus('好友备注已保存。');
+  } catch (error) {
+    friendStatus('备注保存失败：' + error.message);
+  } finally {
+    remarkBtn.disabled = false;
+  }
+};
     const actions = document.createElement('div');
     actions.className = 'friend-actions';
 
@@ -521,7 +564,7 @@ await loadFriendData();
 await loadAllFriendTasks();
     };
 
-    actions.append(view, remove);
+    actions.append(remarkBtn, view, remove);
     item.append(title, actions, tasksBox);
     $('friendsList').append(item);
   });
