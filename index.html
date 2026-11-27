@@ -51,9 +51,12 @@
   <div class="sheet">
     <section class="friend-panel" id="friendPanel" style="display:block">
       <div class="friend-head">
-        <span>👥 好友与任务共享</span>
-        <button class="btn" id="refreshFriends">刷新</button>
-      </div>
+  <span>👥 好友与任务共享</span>
+  <div style="display:flex;gap:8px">
+    <button class="btn" id="refreshFriends">刷新</button>
+    <button class="btn" id="closeFriendBtn">关闭</button>
+  </div>
+</div>
 
       <div class="friend-muted">你的好友码（分享给想添加你的人）</div>
       <div class="friend-code" id="myFriendCode">读取中…</div>
@@ -473,6 +476,22 @@ $('copyFriendCode').onclick = () => {
     friendStatus('请手动复制好友码。');
   }
 };
+ /* ===== 好友弹窗开关 ===== */
+$('friendToggleBtn').onclick = async () => {
+  $('friendOverlay').classList.add('show');
+  await loadFriendData();
+};
+
+$('closeFriendBtn').onclick = () => {
+  $('friendOverlay').classList.remove('show');
+};
+
+$('friendOverlay').onclick = (e) => {
+  if (e.target === $('friendOverlay')) {
+    $('friendOverlay').classList.remove('show');
+  }
+};
+/* ===== 好友弹窗开关结束 ===== */
 /* ===== 好友系统结束 ===== */
 
 async function requestNotif(){if('Notification'in window&&Notification.permission==='default')try{await Notification.requestPermission()}catch{}}
