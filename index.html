@@ -100,6 +100,13 @@
 <div class="tabs" id="tabs"><button class="tab active" data-filter="all">全部</button><button class="tab" data-filter="star">★ 重点</button><button class="tab" data-filter="today">今天</button><button class="tab" data-filter="week">未来7天</button><button class="tab" data-filter="overdue">逾期</button><button class="tab" data-filter="done">已完成</button><button class="tab" data-filter="weekview">周视图</button></div>
 <div class="toolbar"><label for="categoryFilter">分类筛选</label><select id="categoryFilter"><option value="all">全部分类</option><option value="课程">课程</option><option value="作业">作业</option><option value="考试">考试</option><option value="活动">活动</option><option value="生活">生活</option><option value="其他">其他</option></select><button class="btn" id="clearCategory" style="padding:10px 12px">清除筛选</button></div>
 <div class="section-title">任务清单 <span id="listCaption"></span></div><div id="weekPanel" hidden></div><div class="list" id="list"></div>
+ <div class="section-title">
+  好友任务
+  <span id="friendTaskCount">0 条</span>
+</div>
+<div class="list" id="friendTaskList">
+  <div class="empty">登录并添加好友后，这里会显示好友的未完成任务。</div>
+</div>
 <div class="notice">已登录时任务会同步到云端；未登录时保存在当前设备。浏览器通知可能受系统后台限制。</div>
 </div>
 <div class="overlay" id="editor"><div class="sheet"><h3 id="editorTitle">添加任务</h3>
@@ -205,10 +212,10 @@ sb.auth.onAuthStateChange((_event,session)=>{
     updateAccountUI();
 
     queueMicrotask(async()=>{
-      await loadCloudTasks();
-      await loadFriendData();
-    });
-
+  await loadCloudTasks();
+  await loadFriendData();
+  await loadAllFriendTasks();
+});
   }else if(!user&&cloudUser){
     cloudUser=null;
     lastCloudIds=new Set();
@@ -230,11 +237,106 @@ sb.auth.onAuthStateChange((_event,session)=>{
     updateAccountUI();
     await loadCloudTasks();
     await loadFriendData();
+    await loadAllFriendTasks();
   }else{
     updateAccountUI();
   }
 })();
+/* ===== 首页好友任务 ===== */
 
+let friendTaskRows = [];
+
+async function loadAllFriendTasks() {
+  const box = $('friendTaskList');
+  const count = $('friendTaskCount');
+
+  if (!cloudUser) {
+    friendTaskRows = [];
+    count.textContent = '0 条';
+    box.innerHTML = '<div class="empty">登录后即可查看好友任务。</div>';
+    return;
+  }
+
+  box.innerHTML = '<div class="empty">正在加载好友任务…</div>';
+
+  try {
+    const { data: friends, error } = await sb.rpc('get_my_friends');
+    if (error) throw error;
+
+    const results = await Promise.all(
+      (friends || []).map(async friend => {
+        const { data, error } = await sb.rpc('get_friend_tasks', {
+          p_friend_id: friend.friend_id
+        });
+
+        if (error) throw error;
+
+        return (data || []).map(task => ({
+          ...task,
+          friend_id: friend.friend_id
+        }));
+      })
+    );
+
+    friendTaskRows = results.flat().sort((a, b) => {
+      return (a.due || '9999').localeCompare(b.due || '9999');
+    });
+
+    renderFriendTasks();
+
+  } catch (error) {
+    box.innerHTML = '<div class="empty">好友任务加载失败：' +
+      escapeHTML(error.message) + '</div>';
+    count.textContent = '加载失败';
+  }
+}
+
+function renderFriendTasks() {
+  const box = $('friendTaskList');
+  const count = $('friendTaskCount');
+
+  count.textContent = friendTaskRows.length + ' 条';
+  box.innerHTML = '';
+
+  if (!friendTaskRows.length) {
+    box.innerHTML = '<div class="empty">好友目前没有未完成的任务。</div>';
+    return;
+  }
+
+  friendTaskRows.forEach(task => {
+    const item = document.createElement('div');
+    item.className = 'task';
+
+    const body = document.createElement('div');
+    body.className = 'taskbody';
+
+    const title = document.createElement('div');
+    title.className = 'tasktitle';
+    title.textContent = task.title || '未命名任务';
+
+    const meta = document.createElement('div');
+    meta.className = 'taskmeta';
+
+    const date = document.createElement('span');
+    date.className = 'tag blue';
+    date.textContent = task.due ? '截止 · ' + task.due : '未设日期';
+
+    const category = document.createElement('span');
+    category.className = 'tag purple';
+    category.textContent = task.category || '其他';
+
+    const owner = document.createElement('span');
+    owner.className = 'tag';
+    owner.textContent = '好友 ' + shortId(task.friend_id);
+
+    meta.append(date, category, owner);
+    body.append(title, meta);
+    item.append(body);
+    box.append(item);
+  });
+}
+
+/* ===== 首页好友任务结束 ===== */
 /* ===== 好友系统 ===== */
 let friendRows = [];
 
@@ -403,7 +505,8 @@ function renderFriendData(incoming) {
       }
 
       friendStatus('已删除好友。');
-      await loadFriendData();
+await loadFriendData();
+await loadAllFriendTasks();
     };
 
     actions.append(view, remove);
@@ -425,10 +528,10 @@ async function respondFriend(id, accept) {
     return;
   }
 
-  friendStatus(accept ? '已成为好友！' : '已拒绝好友申请。');
+    friendStatus(accept ? '已成为好友！' : '已拒绝好友申请。');
   await loadFriendData();
+  await loadAllFriendTasks();
 }
-
 $('sendFriendRequest').onclick = async () => {
   const code = $('friendCodeInput').value.trim();
 
@@ -480,6 +583,7 @@ $('copyFriendCode').onclick = () => {
 $('friendToggleBtn').onclick = async () => {
   $('friendOverlay').classList.add('show');
   await loadFriendData();
+  await loadAllFriendTasks();
 };
 
 $('closeFriendBtn').onclick = () => {
