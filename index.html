@@ -738,6 +738,7 @@ function setNavActive(id) {
 // 待办
 $('navTodo').onclick = () => {
   $('friendOverlay').classList.remove('show');
+  document.querySelector('.account').classList.remove('mine-page-open');
   setNavActive('navTodo');
   document.querySelector('.hero').scrollIntoView({
     behavior: 'smooth',
@@ -747,6 +748,7 @@ $('navTodo').onclick = () => {
 
 // 好友
 $('navFriends').onclick = () => {
+  document.querySelector('.account').classList.remove('mine-page-open');
   setNavActive('navFriends');
   $('friendToggleBtn').click();
 };
@@ -755,10 +757,7 @@ $('navFriends').onclick = () => {
 $('navMine').onclick = () => {
   $('friendOverlay').classList.remove('show');
   setNavActive('navMine');
-  document.querySelector('.account').scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
-  });
+  document.querySelector('.account').classList.add('mine-page-open');
 };
 
 /* ===== 底部导航跳转结束 ===== */
