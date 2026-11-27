@@ -360,14 +360,17 @@ async function loadFriendData() {
 
     $('myFriendCode').textContent = codeResult.data || '尚未生成';
 
-    const [friendsResult, requestsResult] = await Promise.all([
-      sb.rpc('get_my_friends'),
-      sb.from('friend_requests')
-        .select('id,sender_id,receiver_id,status,created_at')
-        .eq('receiver_id', cloudUser.id)
-        .eq('status', 'pending')
-        .order('created_at', { ascending: false })
-    ]);
+   const [friendsResult, requestsResult, notesResult] = await Promise.all([
+  sb.rpc('get_my_friends'),
+  sb.from('friend_requests')
+    .select('id,sender_id,receiver_id,status,created_at')
+    .eq('receiver_id', cloudUser.id)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false }),
+  sb.from('friend_notes')
+    .select('friend_id,remark')
+    .eq('owner_id', cloudUser.id)
+]);
 
     if (friendsResult.error) throw friendsResult.error;
     if (requestsResult.error) throw requestsResult.error;
