@@ -375,7 +375,16 @@ async function loadFriendData() {
     if (friendsResult.error) throw friendsResult.error;
     if (requestsResult.error) throw requestsResult.error;
 
-    friendRows = friendsResult.data || [];
+   if (notesResult.error) throw notesResult.error;
+
+const noteMap = new Map(
+  (notesResult.data || []).map(note => [note.friend_id, note.remark])
+);
+
+friendRows = (friendsResult.data || []).map(friend => ({
+  ...friend,
+  remark: noteMap.get(friend.friend_id) || ''
+}));
     renderFriendData(requestsResult.data || []);
 
     friendStatus('好友信息已同步。共享内容仅包含未完成任务的名称、日期和分类。');
