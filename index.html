@@ -854,8 +854,19 @@ function setNavActive(id) {
   document.querySelectorAll('.nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.id === id);
   });
-}
 
+  const titles = {
+    navTodo: ['今日安排', '把每一天安排得井井有条'],
+    navFriends: ['好友空间', '和好友一起规划与分享'],
+    navMine: ['个人中心', '管理账号与云端数据']
+  };
+
+  const info = titles[id];
+  if (info) {
+    $('pageTitle').textContent = info[0];
+    $('pageDesc').textContent = info[1];
+  }
+}
 function closeIndependentPages() {
   document.querySelector('.account').classList.remove('mine-page-open');
   $('friendOverlay').classList.remove('friends-page-open');
