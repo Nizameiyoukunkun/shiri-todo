@@ -47,45 +47,53 @@
  <div id="signedInActions" style="display:none"><button class="btn" id="syncBtn">立即同步</button> <button class="btn" id="logoutBtn">退出登录</button></div>
  <div id="authMessage" class="smallstatus">未登录时，任务仍保存在当前设备。</div>
 </section>
-<section class="friend-panel" id="friendPanel" style="display:none">
-  <div class="friend-head">
-    <span>👥 好友与任务共享</span>
-    <button class="btn" id="refreshFriends">刷新</button>
+<div class="overlay" id="friendOverlay">
+  <div class="sheet">
+    <section class="friend-panel" id="friendPanel" style="display:block">
+      <div class="friend-head">
+        <span>👥 好友与任务共享</span>
+        <button class="btn" id="refreshFriends">刷新</button>
+      </div>
+
+      <div class="friend-muted">你的好友码（分享给想添加你的人）</div>
+      <div class="friend-code" id="myFriendCode">读取中…</div>
+      <button class="btn" id="copyFriendCode">复制好友码</button>
+
+      <div class="friend-tools">
+        <input id="friendCodeInput" placeholder="输入对方的好友码">
+        <button class="btn primary" id="sendFriendRequest">添加</button>
+      </div>
+
+      <div class="friend-muted">
+        好友关系建立后，双方会自动共享未完成任务。好友只能查看任务名称、日期和分类。
+      </div>
+
+      <div id="friendStatus" class="friend-muted">好友功能准备就绪</div>
+
+      <div class="friend-item">
+        <div class="friend-head">
+          <span>收到的申请</span>
+          <span id="incomingCount">0 条</span>
+        </div>
+        <div id="incomingRequests"></div>
+      </div>
+
+      <div class="friend-item">
+        <div class="friend-head">
+          <span>我的好友</span>
+          <span id="friendsCount">0 位</span>
+        </div>
+        <div id="friendsList"></div>
+      </div>
+    </section>
   </div>
-
-  <div class="friend-muted">你的好友码（分享给想添加你的人）</div>
-  <div class="friend-code" id="myFriendCode">读取中…</div>
-  <button class="btn" id="copyFriendCode">复制好友码</button>
-
-  <div class="friend-tools">
-    <input id="friendCodeInput" placeholder="输入对方的好友码">
-    <button class="btn primary" id="sendFriendRequest">添加</button>
-  </div>
-
-  <div class="friend-muted">
-    好友关系建立后，双方会自动共享未完成任务。好友只能查看任务名称、日期和分类。
-  </div>
-
-  <div id="friendStatus" class="friend-muted">好友功能准备就绪</div>
-
-  <div class="friend-item">
-    <div class="friend-head">
-      <span>收到的申请</span>
-      <span id="incomingCount">0 条</span>
-    </div>
-    <div id="incomingRequests"></div>
-  </div>
-
-  <div class="friend-item">
-    <div class="friend-head">
-      <span>我的好友</span>
-      <span id="friendsCount">0 位</span>
-    </div>
-    <div id="friendsList"></div>
-  </div>
-</section>
+</div>
 <section class="hero"><h2>把时间，整理得刚刚好。</h2><p>图片提取任务 · 截止日期排序 · 重点标注 · 智能分类</p><div class="stats"><div class="stat"><strong id="remaining">0</strong><small>待完成</small></div><div class="stat"><strong id="todayCount">0</strong><small>今日到期</small></div><div class="stat"><strong id="doneCount">0</strong><small>已完成</small></div></div></section>
-<div class="actions"><button class="btn primary" id="addBtn">＋ 添加任务</button><button class="btn" id="imageBtn">▧ 图片识别</button></div>
+<div class="actions">
+  <button class="btn primary" id="addBtn">＋ 添加任务</button>
+  <button class="btn" id="imageBtn">▧ 图片识别</button>
+  <button class="btn" id="friendToggleBtn">👥 好友</button>
+</div>
 <div class="tabs" id="tabs"><button class="tab active" data-filter="all">全部</button><button class="tab" data-filter="star">★ 重点</button><button class="tab" data-filter="today">今天</button><button class="tab" data-filter="week">未来7天</button><button class="tab" data-filter="overdue">逾期</button><button class="tab" data-filter="done">已完成</button><button class="tab" data-filter="weekview">周视图</button></div>
 <div class="toolbar"><label for="categoryFilter">分类筛选</label><select id="categoryFilter"><option value="all">全部分类</option><option value="课程">课程</option><option value="作业">作业</option><option value="考试">考试</option><option value="活动">活动</option><option value="生活">生活</option><option value="其他">其他</option></select><button class="btn" id="clearCategory" style="padding:10px 12px">清除筛选</button></div>
 <div class="section-title">任务清单 <span id="listCaption"></span></div><div id="weekPanel" hidden></div><div class="list" id="list"></div>
