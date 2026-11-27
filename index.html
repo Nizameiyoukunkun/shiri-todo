@@ -91,6 +91,28 @@
   background: var(--bg);
   padding: 24px 16px;
 }
+ /* ===== 好友独立页面 ===== */
+.overlay.friends-page-open {
+  display: block !important;
+  position: fixed;
+  inset: 0 0 75px 0;
+  z-index: 30;
+  background: var(--bg);
+  overflow-y: auto;
+  padding: 24px 16px;
+}
+
+.overlay.friends-page-open .sheet {
+  width: 100%;
+  max-width: 780px;
+  min-height: 100%;
+  max-height: none;
+  margin: 0 auto;
+  padding: 16px;
+  border-radius: 18px;
+  background: transparent;
+  overflow: visible;
+}
 </style>
 </head>
 <body>
