@@ -740,12 +740,14 @@ $('friendToggleBtn').onclick = async () => {
 };
 
 $('closeFriendBtn').onclick = () => {
-  $('friendOverlay').classList.remove('show');
+  $('friendOverlay').classList.remove('show', 'friends-page-open');
+  setNavActive('navTodo');
 };
 
 $('friendOverlay').onclick = (e) => {
   if (e.target === $('friendOverlay')) {
-    $('friendOverlay').classList.remove('show');
+    $('friendOverlay').classList.remove('show', 'friends-page-open');
+    setNavActive('navTodo');
   }
 };
 /* ===== 好友弹窗开关结束 ===== */
