@@ -998,3 +998,477 @@ math{font-family:"Cambria Math","STIX Two Math","STIXGeneral","Latin Modern Math
     var d = DIFFS[game.diff];
     return '<div class="game-wrapper"><section class="dashboard">' +
       '<button type="button" class="back" id="back">' + icon("back") + "返回选题</button>" +
+      '<div class="game-mode"><h1>' + (game.source === "wrong" ? "错题挑战" : c.name) + '</h1><div class="gm-right"><span class="diff-chip ' + game.diff + '">' + d.name + '</span><span class="question-no" id="round-number"></span></div></div>' +
+      '<div class="question-panel"><div class="question-context" id="context"></div><div class="question-formula" id="question"></div><div class="timer"><i></i></div>' +
+      '<div class="timer-row"><span class="combo" id="combo" aria-live="polite"></span><span class="time-left" id="time-left"></span></div></div>' +
+      '<div class="game-state"><div class="score"><span>得分</span><strong id="score">0</strong></div><div class="health"><span>生命</span><div class="hearts" id="hearts" role="img"></div></div></div>' +
+      '<div class="explain" id="explain" hidden></div></section>' +
+      '<section class="field-card" aria-label="奶鼠草坪"><div class="field" id="field">' + scene("game", pits.map(function (_, i) { return i; }), "0 0 900 675") +
+      pits.map(function (p, i) {
+        return '<button type="button" class="pick" data-i="' + i + '" style="left:' + (p.x / 9) + "%;bottom:" + (100 - p.y / 6.75 - 5.9) + '%;width:28%;height:26%" hidden disabled><span class="answer"></span></button>';
+      }).join("") +
+      '</div><div class="field-footer" role="status"><span class="marker"></span><span class="message">奶鼠准备出洞…</span></div></section></div>';
+  }
+  function start(key, opts) {
+    opts = opts || {};
+    changeScreen();
+    var diff = opts.diff || prefs.diff;
+    if (DIFF_KEYS.indexOf(diff) === -1) diff = "normal";
+    var questions = opts.questions || null;
+    if (!questions && !BANK.length) { app.innerHTML = '<div class="empty-state"><h2>题库还没有加载</h2><p>请先运行 tools/build.py 生成题库与页面。</p></div>'; return; }
+    game = {
+      key: key, diff: diff, source: opts.source || "", deck: questions ? shuffle(questions) : [],
+      score: 0, hp: 3, hits: 0, round: 0, wrong: [], wrongIds: {}, phase: "idle", spots: [],
+      streak: 0, maxStreak: 0, duration: 5400, deadline: 0, timerRaf: 0, deadlineJob: 0
+    };
+    if (key !== "mix") prefs.lastCh = key;
+    setNavDisabled(true);
+    app.innerHTML = gameMarkup();
+    document.querySelector("#back").onclick = function () { home(); };
+    var field = document.querySelector("#field");
+    var adjust = function () {
+      var ratio = (field.clientWidth / 900) / (field.clientHeight / 675);
+      field.querySelectorAll(".shape-ratio").forEach(function (el) { el.setAttribute("transform", "scale(1 " + ratio + ")"); });
+      field.querySelectorAll(".pick").forEach(function (el, i) {
+        var lip = pits[i].lip;
+        var actorWidth = (lip[lip.length - 1][0] - lip[0][0]) * 1.07 * field.clientWidth / 900;
+        var space = field.clientHeight * 0.059;
+        el.style.height = (actorWidth * 400 / 343 * 0.77 + space) + "px";
+        el.style.setProperty("--label-space", space + "px");
+      });
+    };
+    adjust();
+    if (typeof ResizeObserver !== "undefined") { viewportObserver = new ResizeObserver(adjust); viewportObserver.observe(field); }
+    game.sprites = Array.prototype.slice.call(field.querySelectorAll(".pit"));
+    game.buttons = Array.prototype.slice.call(field.querySelectorAll(".pick"));
+    game.buttons.forEach(function (button, i) { button.onclick = function () { hit(i); }; });
+    document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown);
+    hud();
+    newRound();
+  }
+  function onKeyDown(e) {
+    if (!game || game.phase !== "open") return;
+    var n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 8) {
+      var idx = game.optionPits[n - 1];
+      if (idx != null) hit(idx);
+    }
+  }
+  function questionOptions(q) {
+    if (q.type === "tf") return (q.opts && q.opts.length === 2) ? q.opts : ["正确", "错误"];
+    return q.opts || [];
+  }
+  function buildDeck(ch, diff) {
+    var pool = poolFor(ch, diff);
+    return shuffle(pool);
+  }
+  function roundDuration(q) {
+    var d = DIFFS[game.diff] || DIFFS.normal;
+    // 每题以该难度的基准时间为准（20 / 30 / 45 秒），题目越难再略加 2–5 秒
+    var bonus = q.diff === 3 ? 5000 : q.diff === 2 ? 2000 : 0;
+    // 连击会略微缩短时间，但最多只减 20%，避免高连击时题目来不及读
+    var comboFactor = Math.max(0.8, 1 - 0.02 * game.streak);
+    var ms = (d.base + bonus) * comboFactor;
+    ms = Math.round(ms / 50) * 50;
+    return Math.max(8000, Math.min(60000, ms));
+  }
+  function newRound() {
+    var g = game;
+    if (!g.deck.length) {
+      if (g.source === "wrong") { finish(); return; }
+      g.deck = buildDeck(g.key, g.diff);
+      if (!g.deck.length) { finish(); return; }
+    }
+    var q = g.deck.pop();
+    g.q = q; g.round += 1; g.missed = false; g.phase = "rising";
+    var opts = questionOptions(q);
+    var ctx = questionContext(q);
+    var roundEl = document.querySelector("#round-number");
+    if (roundEl) roundEl.textContent = "第 " + g.round + " 题";
+    var ctxEl = document.querySelector("#context");
+    if (ctxEl) {
+      var chip = q.type === "tf" ? '<span class="mode-tag">判断</span>' : "";
+      ctxEl.innerHTML = ctx.chapter.short + " · §" + q.sec + " " + ctx.name + " " + chip;
+    }
+    var qEl = document.querySelector("#question");
+    if (qEl) qEl.innerHTML = rich(q.q);
+    var expEl = document.querySelector("#explain");
+    if (expEl) { expEl.hidden = true; expEl.innerHTML = ""; }
+    var timerEl = document.querySelector(".timer");
+    if (timerEl) { timerEl.classList.remove("hurry"); timerEl.classList.add("live"); }
+    var fill = document.querySelector(".timer i");
+    if (fill) fill.style.transform = "scaleX(1)";
+    var tl = document.querySelector("#time-left");
+    if (tl) tl.textContent = "";
+    feedback("看题目，等奶鼠探出头。", "");
+    g.spots = shuffle(pits.map(function (_, i) { return i; })).slice(0, opts.length);
+    // 选项 j 显示在洞口 g.spots[j]，因此正确项所在洞口是 g.spots[q.ans]
+    g.correct = g.spots[q.ans];
+    g.optionPits = g.spots;
+    g.buttons.forEach(function (b, i) {
+      b.hidden = true; b.disabled = true; b.className = "pick";
+      b.querySelector(".answer").innerHTML = "";
+      g.sprites[i].classList.remove("is-up", "is-down");
+    });
+    var order = shuffle(g.spots);
+    g.spots.forEach(function (spot, j) {
+      var button = g.buttons[spot], p = pits[spot];
+      button.style.left = Math.max(14, Math.min(86, p.x / 9)) + "%";
+      var label = button.querySelector(".answer");
+      label.innerHTML = rich(opts[j]);
+      var text = plain(opts[j]);
+      label.style.fontSize = text.length > 12 ? "clamp(11px,1.18vw,16px)" : "";
+      button.setAttribute("aria-label", "选项 " + (j + 1) + "：" + text);
+      button.hidden = false;
+    });
+    order.forEach(function (spot, j) {
+      later(function () {
+        setPose(g.sprites[spot], true);
+        later(function () { g.buttons[spot].classList.add("shown"); }, reduceMotion.matches ? 40 : 205);
+      }, 30 + 48 * j);
+    });
+    later(function () {
+      if (!game || game !== g) return;
+      g.phase = "open";
+      g.spots.forEach(function (i) { g.buttons[i].disabled = false; });
+      feedback("点击带着正确选项的奶鼠。", "");
+      beginTimer(roundDuration(q));
+    }, reduceMotion.matches ? 245 : 815);
+  }
+  function beginTimer(ms) {
+    var g = game;
+    g.duration = ms;
+    g.deadline = performance.now() + ms;
+    var fill = document.querySelector(".timer i");
+    var label = document.querySelector("#time-left");
+    var timerEl = document.querySelector(".timer");
+    if (timerEl) timerEl.classList.add("live");
+    function tick() {
+      if (!game || game !== g || game.phase !== "open") return;
+      var rem = Math.max(0, g.deadline - performance.now());
+      if (fill) fill.style.transform = "scaleX(" + (rem / ms) + ")";
+      if (label) label.textContent = (rem / 1000).toFixed(1) + " 秒";
+      if (timerEl) timerEl.classList.toggle("hurry", rem < ms * 0.3);
+      if (rem <= 0) return;
+      g.timerRaf = requestAnimationFrame(tick);
+    }
+    tick();
+    g.deadlineJob = later(function () { settle("timeout"); }, ms);
+  }
+  function freezeTimer() {
+    if (!game) return;
+    if (game.timerRaf) cancelAnimationFrame(game.timerRaf);
+    cancel(game.deadlineJob);
+  }
+  function recordMiss(q, chosen) {
+    if (!game.wrongIds[q.id]) {
+      game.wrongIds[q.id] = true;
+      game.wrong.push({ q: q, chosen: chosen });
+    }
+    var rec = wrongStore[q.id];
+    if (!rec) rec = wrongStore[q.id] = { id: q.id, ch: q.ch, count: 0, last: 0, ans: null };
+    rec.count = (rec.count || 0) + 1;
+    rec.last = Date.now();
+    rec.ans = chosen == null ? null : chosen;
+    var ids = Object.keys(wrongStore);
+    if (ids.length > 300) {
+      ids.sort(function (a, b) { return (wrongStore[a].last || 0) - (wrongStore[b].last || 0); });
+      ids.slice(0, ids.length - 300).forEach(function (id) { delete wrongStore[id]; });
+    }
+    saveWrong();
+  }
+  function explanationMarkup(q) {
+    var ctx = questionContext(q);
+    return '<div class="exp-head">' + icon("spark") + "解析 · §" + q.sec + " " + ctx.name + "</div>" +
+      '<div class="exp-body">' + rich(q.exp || "略。") + "</div>" +
+      '<div class="exp-foot"><span class="exp-tip">' + (q.type === "tf" ? "判断题" : "选择题") + " · " + (DIFFS[game.diff] || DIFFS.normal).name + "</span><div class=\"continue-row\"><button type=\"button\" class=\"btn-sm primary\" id=\"continue-btn\">继续 " + icon("arrow") + "</button></div></div>";
+  }
+  function settle(reason) {
+    var g = game;
+    if (!g || g.phase !== "open") return;
+    g.phase = "feedback";
+    freezeTimer();
+    g.buttons.forEach(function (b) { b.disabled = true; });
+    var q = g.q;
+    var chosen = reason === "hit" ? g.ansIndex : g.lastPick;
+    if (reason === "hit") {
+      g.streak += 1;
+      if (g.streak > g.maxStreak) g.maxStreak = g.streak;
+      var points = 10 + Math.min(20, Math.floor((g.streak - 1) / 2) * 5);
+      g.score += points;
+      g.hits += 1;
+      stats.answered += 1; stats.correct += 1;
+      chStats(q.ch).a += 1; chStats(q.ch).c += 1;
+      if (g.streak > stats.maxCombo) stats.maxCombo = g.streak;
+      saveStats();
+      g.buttons[g.correct].classList.add("correct");
+      feedback("答对了！ +" + points + " 分" + (g.streak >= 2 ? " · 连击 ×" + g.streak : ""), "correct");
+      hud();
+      later(function () { if (game === g) { if (g.hp <= 0) finish(); else newRound(); } }, reduceMotion.matches ? 500 : 1350);
+      return;
+    }
+    // 答错 / 超时
+    if (reason === "timeout") {
+      feedback("时间到，这道题的正确答案是：" + plain(questionOptions(q)[q.ans]), "wrong");
+    } else {
+      g.streak = 0;
+      if (chosen != null && g.optionPits[chosen] != null) g.buttons[g.optionPits[chosen]].classList.add("wrong");
+      feedback("选错了，看看解析。", "wrong");
+      var field = document.querySelector("#field");
+      if (field) { field.classList.add("shake"); later(function () { field.classList.remove("shake"); }, 360); }
+    }
+    recordMiss(q, reason === "timeout" ? null : chosen);
+    g.hp -= 1;
+    stats.answered += 1;
+    chStats(q.ch).a += 1;
+    saveStats();
+    g.buttons[g.correct].classList.add("correct");
+    hud();
+    var expEl = document.querySelector("#explain");
+    if (expEl) {
+      expEl.hidden = false;
+      expEl.innerHTML = explanationMarkup(q);
+      var btn = expEl.querySelector("#continue-btn");
+      if (btn) btn.onclick = function () { if (game !== g) return; if (g.hp <= 0) finish(); else newRound(); };
+    }
+    var timerEl = document.querySelector(".timer");
+    if (timerEl) timerEl.classList.remove("hurry");
+    if (g.hp <= 0) {
+      later(function () { if (game === g) finish(); }, 900);
+      return;
+    }
+    // 未死亡时，给足够时间读解析，也允许点「继续」
+    later(function () { if (game === g && g.phase === "feedback") { newRound(); } }, 15000);
+  }
+  function hit(i) {
+    var g = game;
+    if (!g) return;
+    if (g.phase !== "open") return;
+    var b = g.buttons[i];
+    if (!b || b.disabled || b.hidden) return;
+    g.lastPick = g.optionPits.indexOf(i);
+    if (i === g.correct) { g.ansIndex = g.lastPick; settle("hit"); return; }
+    settle("wrong");
+  }
+  function finish() {
+    if (!game) return;
+    var g = game;
+    var key = g.key, diff = g.diff, score = g.score, hits = g.hits;
+    var total = stats.answered ? Math.round(stats.correct / stats.answered * 100) : 0;
+    if (g.source !== "wrong") {
+      best[bestKey(key, diff)] = Math.max(score, best[bestKey(key, diff)] || 0);
+      writeStore("fwbest-v2", best);
+    }
+    stats.plays += 1;
+    saveStats();
+    changeScreen();
+    var review = g.wrong;
+    var c = chapterOf(key);
+    var accuracy = (hits + review.length) ? Math.round(hits / (hits + review.length) * 100) : 0;
+    var reviewHtml = review.length ? '<section><div class="section-header"><h2>错题回顾</h2><span class="count">' + review.length + ' 道 · 已存入错题本</span></div><div class="review-grid">' +
+      review.map(function (item) {
+        var q = item.q, ctx = questionContext(q);
+        var correctText = questionOptions(q)[q.ans];
+        return '<article class="review-item review-card"><div class="review-tag">' + (q.type === "tf" ? "判断题" : "选择题") + ' · <em>§' + q.sec + " " + ctx.name + "</em></div>" +
+          '<div class="review-q">' + rich(q.q) + "</div>" +
+          '<div class="review-ans">正确答案：' + rich(correctText) + "</div>" +
+          '<div class="review-exp">' + rich(q.exp || "") + "</div></article>";
+      }).join("") + "</div></section>" : "";
+    app.innerHTML = '<div class="result-layout"><section class="result-card"><div><p class="eyebrow">' + icon("book") + (g.source === "wrong" ? "错题挑战" : c.name) + " · " + DIFFS[diff].name + "</p>" +
+      "<h1>本局成绩</h1><div class=\"result-score\">" + score + ' <small>分</small></div>' +
+      '<div class="result-stats"><span>命中 <b>' + hits + "</b> 题</span><span>正确率 <b>" + accuracy + "%</b></span><span>最高连击 <b>×" + g.maxStreak + "</b></span>" +
+      (g.source === "wrong" ? "" : "<span>本档最高 <b>" + bestFor(key, diff) + " 分</b></span>") + "</div>" +
+      '<div class="result-actions"><button class="primary" id="again">再来一局 ' + icon("arrow") + '</button><button class="secondary" id="home">返回选题</button><button class="secondary" id="wrong">查看错题本</button></div></div>' +
+      '<div class="result-art">' + scene("result", [1], "621 82 242 242", { 1: { zoom: 1.18, up: true } }) + "</div></section>" +
+      '<section style="margin-top:22px"><div class="section-header"><h2>累计数据</h2><span class="count">' + (g.source === "wrong" ? "错题挑战不计入章节最高分" : "本档最高分已记录") + '</span></div><div class="stat-grid">' +
+      '<div class="stat-card"><div class="stat-num">' + stats.answered + '</div><div class="stat-label">累计答题</div></div>' +
+      '<div class="stat-card"><div class="stat-num">' + total + '<small>%</small></div><div class="stat-label">累计正确率</div></div>' +
+      '<div class="stat-card"><div class="stat-num">×' + stats.maxCombo + '</div><div class="stat-label">历史最高连击</div></div>' +
+      '<div class="stat-card"><div class="stat-num">' + stats.plays + '</div><div class="stat-label">游玩局数</div></div>' +
+      "</div></section>" + reviewHtml + "</div>";
+    document.querySelector("#again").onclick = function () {
+      if (g.source === "wrong") {
+        var qs = Object.keys(wrongStore).map(function (id) { return QINDEX.get(id); }).filter(Boolean);
+        start("mix", { questions: qs, diff: "normal", source: "wrong" });
+      } else start(key, { diff: diff });
+    };
+    document.querySelector("#home").onclick = home;
+    document.querySelector("#wrong").onclick = function () { wrongbookScreen(); };
+  }
+
+  /* ---------------- 知识点手册 ---------------- */
+  var hbState = { ch: "ch1", q: "" };
+  function hbChaptersMarkup() {
+    return CHAPTER_KEYS.map(function (k) {
+      return '<button type="button" class="hb-tab" data-hb="' + k + '" aria-pressed="' + (hbState.ch === k) + '">' + (k === "mix" ? "全部" : CHAPTERS[k].short) + "</button>";
+    }).join("");
+  }
+  function hbPointMarkup(p, idx) {
+    return '<div class="hb-point"><span class="hb-idx">' + idx + '</span><div class="hb-point-body"><div class="hb-point-name">' + esc(p.name) + '</div><div class="hb-point-text">' + rich(p.text || "") + '</div><div class="hb-point-formula">' + (p.formula ? rich(p.formula) : "") + "</div></div></div>";
+  }
+  function hbGroups(ch, query) {
+    var list = POINTS.filter(function (p) {
+      if (ch !== "mix" && p.ch !== ch) return false;
+      if (!query) return true;
+      var hay = (p.name + " " + (p.text || "") + " " + (p.formula || "") + " " + p.sec).toLowerCase();
+      return hay.indexOf(query.toLowerCase()) !== -1;
+    });
+    var groups = {};
+    var order = [];
+    list.forEach(function (p) {
+      var key = p.ch + "|" + String(p.sec).split(".")[0];
+      if (!groups[key]) { groups[key] = { ch: p.ch, n: String(p.sec).split(".")[0], points: [] }; order.push(key); }
+      groups[key].points.push(p);
+    });
+    order.sort(function (a, b) {
+      var ga = groups[a], gb = groups[b];
+      if (ga.ch !== gb.ch) return CHAPTER_KEYS.indexOf(ga.ch) - CHAPTER_KEYS.indexOf(gb.ch);
+      return Number(ga.n) - Number(gb.n);
+    });
+    return order.map(function (k) { return groups[k]; });
+  }
+  function hbListMarkup() {
+    var groups = hbGroups(hbState.ch, hbState.q);
+    if (!groups.length) return '<div class="empty-state"><h2>没有找到相关知识点</h2><p>试试换个关键词，或切回「全部」。</p></div>';
+    var out = "";
+    var lastCh = "";
+    groups.forEach(function (g) {
+      var firstOfChapter = g.ch !== lastCh;
+      if (firstOfChapter) {
+        lastCh = g.ch;
+        var c = CHAPTERS[g.ch];
+        out += '<div class="hb-chapter"><div class="hb-ch-head"><h2>' + c.name + '</h2><span class="count">' + countPoints(g.ch) + " 个知识点 · " + poolFor(g.ch, prefs.diff).length + " 道题</span></div>";
+      }
+      var secName = sectionTitle(g.ch, g.n);
+      out += '<details class="hb-sec"' + (hbState.q || firstOfChapter ? " open" : "") + "><summary>第" + g.n + "节 " + esc(secName) + "</summary>";
+      g.points.sort(function (a, b) { return String(a.sec).localeCompare(String(b.sec), "zh", { numeric: true }); });
+      g.points.forEach(function (p, i) { out += hbPointMarkup(p, i + 1); });
+      out += "</details>";
+      // 章结束后补 </div>
+      var next = groups[groups.indexOf(g) + 1];
+      if (!next || next.ch !== g.ch) out += "</div>";
+    });
+    return out;
+  }
+  function handbook(chKey) {
+    changeScreen();
+    hbState = { ch: chKey || "ch1", q: "" };
+    app.innerHTML = '<div class="screen-head"><div><p class="eyebrow">' + icon("book") + "按教材章节整理</p><h1>知识点手册</h1><p>《工科数学分析基础（上册·第四版）》四章共 " + POINTS.length + " 个知识点，点击小节可展开。</p></div><div class=\"head-actions\"><button type=\"button\" class=\"secondary\" id=\"hb-practice\">练本章</button><button type=\"button\" class=\"secondary\" id=\"hb-home\">返回首页</button></div></div>" +
+      '<div class="hb-tools"><div class="hb-search">' + icon("search") + '<input id="hb-input" type="search" placeholder="搜索知识点，如：洛必达、等价无穷小、特征根" aria-label="搜索知识点"></div><div class="hb-tabs" role="group" aria-label="章节">' + hbChaptersMarkup() + "</div></div>" +
+      '<div id="hb-list">' + hbListMarkup() + "</div>";
+    document.querySelector("#hb-home").onclick = home;
+    document.querySelector("#hb-practice").onclick = function () {
+      var key = hbState.ch;
+      start(key === "mix" ? "mix" : key);
+    };
+    app.querySelectorAll("[data-hb]").forEach(function (el) {
+      el.onclick = function () { hbState.ch = el.dataset.hb; app.querySelectorAll("[data-hb]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.hb === hbState.ch)); }); document.querySelector("#hb-list").innerHTML = hbListMarkup(); };
+    });
+    var input = document.querySelector("#hb-input");
+    var debounce = 0;
+    input.oninput = function () {
+      clearTimeout(debounce);
+      debounce = setTimeout(function () { hbState.q = input.value.trim(); document.querySelector("#hb-list").innerHTML = hbListMarkup(); }, 120);
+    };
+  }
+
+  /* ---------------- 错题本 ---------------- */
+  function wrongList() {
+    return Object.keys(wrongStore).map(function (id) { return wrongStore[id]; })
+      .filter(function (rec) { return QINDEX.has(rec.id); })
+      .sort(function (a, b) { return (b.last || 0) - (a.last || 0); });
+  }
+  function reviewCard(q, extraTag) {
+    var ctx = questionContext(q);
+    return '<article class="review-item review-card"><div class="review-tag">' + (q.type === "tf" ? "判断题" : "选择题") + " · <em>§" + q.sec + " " + ctx.name + "</em>" + (extraTag || "") + "</div>" +
+      '<div class="review-q">' + rich(q.q) + "</div>" +
+      '<div class="review-ans">正确答案：' + rich(questionOptions(q)[q.ans]) + "</div>" +
+      '<div class="review-exp">' + rich(q.exp || "") + "</div></article>";
+  }
+  function wrongbookScreen() {
+    changeScreen();
+    var list = wrongList();
+    var items = list.map(function (rec) { return { rec: rec, q: QINDEX.get(rec.id) }; });
+    var body = items.length ? '<div class="review-grid">' + items.map(function (it) {
+      return reviewCard(it.q, ' <em>错 ' + it.rec.count + " 次</em>");
+    }).join("") + "</div>" : '<div class="empty-state"><h2>错题本是空的</h2><p>做错的题会自动出现在这里，也可以先去首页练几局。</p></div>';
+    app.innerHTML = '<div class="screen-head"><div><p class="eyebrow">' + icon("list") + "自动收集</p><h1>错题本</h1><p>共 " + items.length + " 道错题；重练时可逐题查看解析。</p></div><div class=\"head-actions\"><button type=\"button\" class=\"primary\" id=\"wb-practice\">开始错题挑战</button><button type=\"button\" class=\"secondary\" id=\"wb-clear\">清空</button><button type=\"button\" class=\"secondary\" id=\"wb-home\">返回首页</button></div></div>" +
+      '<div class="wb-tools"><span class="wb-meta">' + (items.length ? "按最近出错时间排序，最多保留 300 道" : "") + "</span></div>" + body;
+    var practice = document.querySelector("#wb-practice");
+    if (practice) practice.onclick = function () {
+      var qs = items.map(function (it) { return it.q; });
+      if (!qs.length) return;
+      start("mix", { questions: qs, diff: "normal", source: "wrong" });
+    };
+    document.querySelector("#wb-clear").onclick = function () {
+      if (!items.length) return;
+      if (!confirm("确定清空错题本吗？此操作不可恢复。")) return;
+      wrongStore = {};
+      saveWrong();
+      wrongbookScreen();
+    };
+    document.querySelector("#wb-home").onclick = home;
+  }
+
+  /* ---------------- 战绩 ---------------- */
+  function statsScreen() {
+    changeScreen();
+    var accuracy = stats.answered ? Math.round(stats.correct / stats.answered * 100) : 0;
+    var rows = CHAPTER_KEYS.map(function (k) {
+      var per = stats.per[k] || { a: 0, c: 0 };
+      var acc = per.a ? Math.round(per.c / per.a * 100) : 0;
+      var b1 = bestFor(k, "easy"), b2 = bestFor(k, "normal"), b3 = bestFor(k, "hard");
+      return "<tr><td><b>" + (k === "mix" ? "混合挑战" : CHAPTERS[k].name) + "</b></td><td class=\"num\">" + per.a + "</td><td class=\"num\">" + acc + "%</td><td class=\"num\">" + (b1 || "—") + "</td><td class=\"num\">" + (b2 || "—") + "</td><td class=\"num\">" + (b3 || "—") + "</td></tr>";
+    }).join("");
+    app.innerHTML = '<div class="screen-head"><div><p class="eyebrow">' + icon("target") + '学习记录</p><h1>学习战绩</h1><p>数据保存在本机浏览器中，换设备或清缓存会重置。</p></div><div class="head-actions"><button type="button" class="secondary" id="st-home">返回首页</button></div></div>' +
+      '<div class="stat-grid"><div class="stat-card"><div class="stat-num">' + stats.answered + '</div><div class="stat-label">累计答题</div></div>' +
+      '<div class="stat-card"><div class="stat-num">' + accuracy + '<small>%</small></div><div class="stat-label">累计正确率</div></div>' +
+      '<div class="stat-card"><div class="stat-num">×' + stats.maxCombo + '</div><div class="stat-label">最高连击</div></div>' +
+      '<div class="stat-card"><div class="stat-num">' + stats.plays + '</div><div class="stat-label">游玩局数</div></div></div>' +
+      '<div class="section-header"><h2>各章记录</h2><span class="count">最高分按难度分别记录</span></div>' +
+      '<table class="stat-table"><thead><tr><th>章节</th><th class="num">已答</th><th class="num">正确率</th><th class="num">入门最高</th><th class="num">进阶最高</th><th class="num">挑战最高</th></tr></thead><tbody>' + rows + "</tbody></table>";
+    document.querySelector("#st-home").onclick = home;
+  }
+
+  /* ---------------- 全局事件 ---------------- */
+  document.querySelector("#brand-home").onclick = function (e) { e.preventDefault(); home(); };
+  document.querySelector("#nav-handbook").onclick = function () { handbook(prefs.lastCh || "ch1"); };
+  document.querySelector("#nav-wrong").onclick = wrongbookScreen;
+  document.querySelector("#nav-stats").onclick = statsScreen;
+  var rules = document.querySelector("#rules");
+  document.querySelector("#help-button").onclick = function () { rules.showModal(); };
+  document.querySelector("#accept-rules").onclick = document.querySelector("#close-rules").onclick = function () { rules.close(); };
+  rules.addEventListener("click", function (e) {
+    if (e.target === rules) {
+      var r = rules.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) rules.close();
+    }
+  });
+  window.addEventListener("hashchange", function () { /* 单页无路由，忽略 */ });
+
+  if (!BANK.length) {
+    app.innerHTML = '<div class="empty-state"><h2>还没有题库</h2><p>请先运行 <b>python tools/build.py</b> 生成页面与题库。</p></div>';
+  } else {
+    home();
+  }
+
+  /* 仅供 tools/build_qa.py 生成的本地 QA 页面调用，正式页面不启用 */
+  if (window.__FW_QA__) {
+    window.FWDev = {
+      home: home,
+      start: start,
+      handbook: handbook,
+      wrongbook: wrongbookScreen,
+      stats: statsScreen,
+      settle: settle,
+      hit: hit,
+      newRound: newRound,
+      state: function () { return game; },
+      prefs: prefs
+    };
+  }
+})();
+</script>
+</body>
+</html>
