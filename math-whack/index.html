@@ -231,7 +231,20 @@ math{font-family:"Cambria Math","STIX Two Math","STIXGeneral","Latin Modern Math
 
 
 
-.sound-button{width:38px;height:38px;padding:0;justify-content:center;flex:none}.sound-button .icon{width:20px;height:20px}#audio-settings{width:min(460px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow-y:auto;padding:22px;overscroll-behavior:contain}#audio-settings .dialog-heading button{min-width:40px;min-height:40px}.sound-hint{font-size:14px;color:var(--muted);margin:6px 0 18px}.sound-section+.sound-section{border-top:1px solid var(--line);margin-top:18px;padding-top:18px}.sound-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.sound-section-title h3{font-size:17px}.sound-section-title .secondary{font-size:13px;padding:7px 12px;min-height:38px}.sound-section-title [aria-pressed="true"]{background:#e5efda}.sound-row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0}.sound-row label{font-size:15px;font-weight:650;line-height:1.4}.sound-row label small{display:block;font-size:12px;font-weight:400;color:var(--muted)}.sound-row output{font-size:14px;font-variant-numeric:tabular-nums;align-self:center;color:var(--muted)}.sound-row input{grid-column:1/-1;width:100%;margin:0;height:30px;accent-color:var(--green);cursor:pointer}.sound-row input:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:4px}.sound-master{background:#f0f3e5;border-radius:12px;padding:12px;margin-bottom:8px}.sound-status{display:block;font-size:12px;line-height:1.5;color:var(--muted);margin-top:4px}.sound-credits{margin-top:18px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}.sound-credits summary{cursor:pointer}.sound-credits p{margin-top:8px}@media(max-width:400px){#audio-settings{padding:16px}.bar-actions{gap:6px}.sound-button{width:34px;height:34px}}</style>
+.sound-button{width:38px;height:38px;padding:0;justify-content:center;flex:none}.sound-button .icon{width:20px;height:20px}#audio-settings{width:min(460px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow-y:auto;padding:22px;overscroll-behavior:contain}#audio-settings .dialog-heading button{min-width:40px;min-height:40px}.sound-hint{font-size:14px;color:var(--muted);margin:6px 0 18px}.sound-section+.sound-section{border-top:1px solid var(--line);margin-top:18px;padding-top:18px}.sound-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.sound-section-title h3{font-size:17px}.sound-section-title .secondary{font-size:13px;padding:7px 12px;min-height:38px}.sound-section-title [aria-pressed="true"]{background:#e5efda}.sound-row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0}.sound-row label{font-size:15px;font-weight:650;line-height:1.4}.sound-row label small{display:block;font-size:12px;font-weight:400;color:var(--muted)}.sound-row output{font-size:14px;font-variant-numeric:tabular-nums;align-self:center;color:var(--muted)}.sound-row input{grid-column:1/-1;width:100%;margin:0;height:30px;accent-color:var(--green);cursor:pointer}.sound-row input:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:4px}.sound-master{background:#f0f3e5;border-radius:12px;padding:12px;margin-bottom:8px}.sound-status{display:block;font-size:12px;line-height:1.5;color:var(--muted);margin-top:4px}.sound-credits{margin-top:18px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}.sound-credits summary{cursor:pointer}.sound-credits p{margin-top:8px}@media(max-width:400px){#audio-settings{padding:16px}.bar-actions{gap:6px}.sound-button{width:34px;height:34px}}/* Keep every formula intact while Chinese prose wraps around it. */
+.game-wrapper>*{min-width:0}.question-panel,.question-formula,.dashboard,.field-card{min-width:0}
+.math-inline{display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;white-space:nowrap;line-height:normal;padding:4px 1px;scrollbar-width:thin;box-sizing:border-box}
+.math-inline>math{max-width:none!important;white-space:nowrap}
+.question-formula{overflow-wrap:anywhere;line-height:1.85}
+.answer{display:block;width:max-content;max-width:100%;text-align:center;line-height:1.5;white-space:normal;font-size:clamp(14px,1.42vw,19px)}
+.answer .math-inline{padding:1px 0;vertical-align:middle;max-width:none;overflow:visible}
+.pick .answer{max-width:none;padding:4px 6px;line-height:1.3;overflow-wrap:anywhere}
+.answer .math-inline.answer-flow{display:inline;overflow:visible;white-space:normal;padding:0}
+.answer-math-line{display:inline-block;vertical-align:middle;white-space:nowrap;line-height:normal;padding:0}
+.answer-math-line math{max-width:none;white-space:nowrap}
+@media(max-width:650px){.question-formula{font-size:18px;line-height:1.85}.question-formula math{font-size:1.1em}.answer{font-size:14px}}
+
+</style>
 </head>
 <body>
 <svg class="definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -674,7 +687,7 @@ math{font-family:"Cambria Math","STIX Two Math","STIXGeneral","Latin Modern Math
     if (parts.length % 2 === 0 && errors) errors.push("$ 未配对: " + s);
     let out = "";
     for (let i = 0; i < parts.length; i++) {
-      if (i % 2 === 1) out += renderMath(parts[i], { errors: errors });
+      if (i % 2 === 1) out += '<span class="math-inline">' + renderMath(parts[i], { errors: errors }) + "</span>";
       else out += esc(parts[i]).replace(/\r?\n/g, "<br>");
     }
     return out;
@@ -1052,6 +1065,7 @@ math{font-family:"Cambria Math","STIX Two Math","STIXGeneral","Latin Modern Math
         el.style.height = (actorWidth * 400 / 343 * 0.77 + space) + "px";
         el.style.setProperty("--label-space", space + "px");
       });
+      layoutAnswers();
     };
     adjust();
     if (typeof ResizeObserver !== "undefined") { viewportObserver = new ResizeObserver(adjust); viewportObserver.observe(field); }
@@ -1075,6 +1089,81 @@ math{font-family:"Cambria Math","STIX Two Math","STIXGeneral","Latin Modern Math
     if (q.type === "tf") return (q.opts && q.opts.length === 2) ? q.opts : ["正确", "错误"];
     return q.opts || [];
   }
+  // Wrap only between complete MathML atoms: scripts, fractions and roots stay intact.
+  function wrapAnswerFormula(wrapper, available) {
+    var math=wrapper.querySelector('math'); if(!math)return;
+    var atoms=[];
+    function collect(node){
+      if(node.localName==='mrow') Array.prototype.forEach.call(node.children,collect);
+      else atoms.push({node:node,width:node.getBoundingClientRect().width,breakBefore:node.localName==='mo' && /^[=+−,，;；]$/.test(node.textContent)});
+    }
+    Array.prototype.forEach.call(math.children,collect);
+    if(math.getBoundingClientRect().width<=available)return;
+    var lines=[],start=0;
+    while(start<atoms.length){
+      var width=0,end=start,lastBreak=-1;
+      while(end<atoms.length){
+        if(atoms[end].breakBefore && end>start)lastBreak=end;
+        var next=atoms[end].width+2;
+        if(width+next>available && end>start)break;
+        width+=next;end++;
+      }
+      if(end<atoms.length && lastBreak>start)end=lastBreak;
+      if(end===start)end++;
+      var line=math.cloneNode(false),row=document.createElementNS('http://www.w3.org/1998/Math/MathML','mrow');
+      for(var k=start;k<end;k++)row.appendChild(atoms[k].node.cloneNode(true));
+      line.removeAttribute('alttext');line.appendChild(row);
+      var span=document.createElement('span');span.className='answer-math-line';span.appendChild(line);lines.push(span);start=end;
+    }
+    wrapper.classList.add('answer-flow');wrapper.replaceChildren.apply(wrapper,lines);
+  }
+  function layoutAnswers() {
+    var g=game,field=document.querySelector('#field');
+    if(!g || !g.q || !g.buttons || !field)return;
+    var opts=questionOptions(g.q),fieldWidth=field.clientWidth,fieldHeight=field.clientHeight;
+    var base=fieldWidth<450?14:18, labels=[];
+    g.optionPits.forEach(function(spot,j){
+      var button=g.buttons[spot],label=button.querySelector('.answer');
+      var center=parseFloat(button.style.left)/100*fieldWidth;
+      var width=Math.min(fieldWidth*.32,2*Math.min(center-5,fieldWidth-center-5));
+      label.style.width='max-content';label.style.maxWidth=Math.floor(width)+'px';
+      for(var size=base;size>=10;size--){
+        label.style.fontSize=size+'px';label.innerHTML=rich(opts[j]);
+        var available=Math.max(20,width-14);
+        label.querySelectorAll('.math-inline').forEach(function(formula){wrapAnswerFormula(formula,available);});
+        var tooWide=Array.prototype.some.call(label.querySelectorAll('.answer-math-line'),function(line){return line.getBoundingClientRect().width>available+1;});
+        if(!tooWide && label.scrollWidth<=label.clientWidth+1 && label.getBoundingClientRect().height<=Math.max(46,fieldHeight*.17))break;
+      }
+      label.querySelectorAll('.answer-math-line').forEach(function(line){
+        var max=width-14,actual=line.getBoundingClientRect().width;
+        if(actual>max)line.style.fontSize=(max/actual*100)+'%';
+      });
+      labels.push(label);
+    });
+    // A few randomly adjacent holes need an extra font step, even with short answers.
+    for(var pass=0;pass<5;pass++){
+      var rectangles=labels.map(function(label){return label.getBoundingClientRect();}), crowded=new Set();
+      rectangles.forEach(function(a,i){rectangles.slice(i+1).forEach(function(b,j){
+        if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>-2 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>-2){crowded.add(i);crowded.add(i+j+1);}
+      });});
+      if(!crowded.size)break;
+      crowded.forEach(function(j){
+        var label=labels[j],size=Math.max(10,parseFloat(label.style.fontSize)-1);
+        label.style.fontSize=size+'px';label.innerHTML=rich(opts[j]);
+        label.querySelectorAll('.math-inline').forEach(function(formula){wrapAnswerFormula(formula,Math.max(20,parseFloat(label.style.maxWidth)-14));});
+      });
+    }
+    labels.forEach(function(label){
+      if(label.scrollWidth>label.clientWidth+1)label.style.width=label.style.maxWidth;
+      label.querySelectorAll('.answer-math-line').forEach(function(line){
+        var available=label.clientWidth-14,actual=line.getBoundingClientRect().width;
+        if(actual>available)line.style.fontSize=((parseFloat(line.style.fontSize)||100)*available/actual)+'%';
+      });
+    });
+    var finalRects=labels.map(function(label){return label.getBoundingClientRect();});
+    return !finalRects.some(function(a,i){return finalRects.slice(i+1).some(function(b){return Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;});});
+  }
+
   function buildDeck(ch, diff) {
     var pool = poolFor(ch, diff);
     return shuffle(pool);
@@ -1118,7 +1207,10 @@ math{font-family:"Cambria Math","STIX Two Math","STIXGeneral","Latin Modern Math
     var tl = document.querySelector("#time-left");
     if (tl) tl.textContent = "";
     feedback("看题目，等奶鼠探出头。", "");
-    g.spots = shuffle(pits.map(function (_, i) { return i; })).slice(0, opts.length);
+    var longAnswers = opts.some(function(option){return plain(option).length>18 || option.length>75;});
+    g.safeLabels = Boolean(g.forceSpots || document.querySelector("#field").clientWidth<400 && longAnswers);g.forceSpots=false;
+    var availablePits = g.safeLabels ? [0,1,6,7] : pits.map(function(_,i){return i;});
+    g.spots = shuffle(availablePits).slice(0, opts.length);
     // 选项 j 显示在洞口 g.spots[j]，因此正确项所在洞口是 g.spots[q.ans]
     g.correct = g.spots[q.ans];
     g.optionPits = g.spots;
@@ -1134,10 +1226,11 @@ math{font-family:"Cambria Math","STIX Two Math","STIXGeneral","Latin Modern Math
       var label = button.querySelector(".answer");
       label.innerHTML = rich(opts[j]);
       var text = plain(opts[j]);
-      label.style.fontSize = text.length > 12 ? "clamp(11px,1.18vw,16px)" : "";
+      label.style.fontSize = "";
       button.setAttribute("aria-label", "选项 " + (j + 1) + "：" + text);
       button.hidden = false;
     });
+    if(!layoutAnswers() && !g.safeLabels){g.deck.push(q);g.round--;g.forceSpots=true;newRound();return;}
     order.forEach(function (spot, j) {
       later(function () {
         setPose(g.sprites[spot], true);
